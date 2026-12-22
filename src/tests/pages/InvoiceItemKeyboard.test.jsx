@@ -241,3 +241,35 @@ describe('opening the next line item', () => {
     expect(invoicesApi.create).not.toHaveBeenCalled();
   });
 });
+
+describe('expired batches', () => {
+  const inDays = (days) => new Date(Date.now() + days * 86400000).toISOString();
+
+  it('starts on a batch in date and will not offer the expired one', async () => {
+    medicinesApi.listAll.mockResolvedValue([
+      {
+        ...medicines[0],
+        quantity: 70,
+        batches: [
+          { batchNumber: 'OLD', quantity: 50, rate: 18, mrp: 28, ptr: 19, expiryDate: inDays(-10) },
+          { batchNumber: 'NEW', quantity: 20, rate: 20, mrp: 30, ptr: 22, expiryDate: inDays(200) },
+        ],
+      },
+    ]);
+    const user = userEvent.setup();
+    await openInvoiceForm(user);
+
+    await user.click(medicineTrigger(lineRows()[0]));
+    expect(document.querySelector('.searchable-select-option')).toHaveTextContent('Stock 20');
+    await user.type(screen.getByPlaceholderText(/Search medicine/i), 'paracetamol{Enter}');
+
+    const row = lineRows()[0];
+    expect(row).toHaveTextContent('Avail: 20');
+
+    const oldOption = screen.getByRole('option', { name: /^OLD \(Expired: / });
+    const newOption = screen.getByRole('option', { name: /^NEW \(Exp: / });
+    expect(oldOption).toBeDisabled();
+    expect(newOption).toBeEnabled();
+    expect(newOption.selected).toBe(true);
+  });
+});

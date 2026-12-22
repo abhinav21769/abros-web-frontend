@@ -91,10 +91,19 @@ describe("batchOverview", () => {
     expect(overview.nearestStatus).toMatchObject({ days: 16, tone: "warning" });
   });
 
-  it("still picks an expired batch, since FEFO only looks at stock", () => {
-    const overview = batchOverview([{ quantity: 5, expiryDate: on("2026-10-01") }, ...batches.slice(0, 1)], NOW);
-    expect(overview.nextIndex).toBe(0);
+  it("skips an expired batch as the next to sell but still flags its expiry", () => {
+    const expired = { quantity: 5, expiryDate: on("2026-10-01") };
+    const overview = batchOverview([expired, ...batches.slice(0, 1)], NOW);
+    expect(overview.nextIndex).toBe(1);
+    expect(overview.nearestDate).toBe(on("2026-10-01"));
     expect(overview.nearestStatus.tone).toBe("danger");
+
+    expect(batchOverview([expired], NOW).nextIndex).toBe(-1);
+  });
+
+  it("still sells a batch on its expiry day", () => {
+    const overview = batchOverview([{ quantity: 5, expiryDate: on("2026-11-04") }, ...batches.slice(0, 1)], NOW);
+    expect(overview.nextIndex).toBe(0);
   });
 
   it("has no next batch when nothing holds stock", () => {
