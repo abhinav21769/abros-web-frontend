@@ -225,6 +225,56 @@ describe('Form Validation Utilities', () => {
       expect(errors.items).toBe('Add at least one line item.');
     });
 
+    describe('expired batches on a sale', () => {
+      const inDays = (days) => new Date(Date.now() + days * 86400000).toISOString();
+      const medicines = [
+        {
+          _id: 'm1',
+          quantity: 50,
+          batches: [
+            { batchNumber: 'OLD', quantity: 30, expiryDate: inDays(-10) },
+            { batchNumber: 'NEW', quantity: 20, expiryDate: inDays(200) },
+          ],
+        },
+      ];
+      const validate = (line, options = {}) =>
+        validateInvoiceForm(
+          {
+            invoiceNumber: 'AH-2026-001',
+            invoiceDate: '2026-08-28',
+            customer: 'c1',
+            status: 'pending',
+            items: [{ medicine: 'm1', ptr: '80', quantity: '5', ...line }],
+          },
+          { invoiceType: 'sale', medicines, ...options },
+        );
+
+      it('rejects a named expired batch and accepts one in date', () => {
+        expect(validate({ batchNumber: 'OLD' })['items.0.batchNumber']).toBe(
+          'Expired. Pick another.',
+        );
+        expect(hasErrors(validate({ batchNumber: 'NEW' }))).toBe(false);
+      });
+
+      it('counts only in-date stock when the batch is automatic', () => {
+        expect(hasErrors(validate({ batchNumber: '', quantity: '20' }))).toBe(false);
+        expect(validate({ batchNumber: '', quantity: '21' })['items.0.quantity']).toBe(
+          'Only 20 unit(s) available in stock.',
+        );
+      });
+
+      it('keeps the units a bill already has, but adds no more', () => {
+        const editingInvoice = {
+          status: 'pending',
+          items: [{ medicine: 'm1', batchNumber: 'OLD', quantity: 5 }],
+        };
+        expect(hasErrors(validate({ batchNumber: 'OLD' }, { editingInvoice }))).toBe(false);
+        expect(
+          validate({ batchNumber: 'OLD', quantity: '6' }, { editingInvoice })['items.0.batchNumber'],
+        ).toBe('Expired. Keep 5 or fewer.');
+      });
+    });
+
     it('bills a sale line at PTR, so PTR is the required price', () => {
       const line = { medicine: 'm1', quantity: '1', ptr: '', rate: '80' };
       const errors = validateInvoiceForm(

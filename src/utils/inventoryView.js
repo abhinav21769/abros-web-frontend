@@ -2,6 +2,7 @@
 // price ranges.
 
 import { daysUntil } from "./dashboardMetrics";
+import { isBatchExpired } from "./invoiceStock";
 
 export const DEFAULT_LOW_STOCK_THRESHOLD = 200;
 export const EXPIRING_SOON_DAYS = 30;
@@ -50,23 +51,21 @@ export function medicineExpiry(medicine, now = new Date()) {
 // Facts for the batch panel under a medicine: how many batches, how much stock
 // they hold, which one a sale draws from first, and the nearest expiry. Sales
 // without a chosen batch use FEFO (first expiry first out) over batches that
-// hold stock, so `nextIndex` is the earliest-expiring one with quantity.
+// hold stock and are in date, so `nextIndex` is the earliest-expiring of those.
+// `nearestDate` does count expired stock, so the panel can still flag it.
 export function batchOverview(batches, now = new Date()) {
   const list = batches || [];
   const totalUnits = list.reduce((sum, batch) => sum + (Number(batch.quantity) || 0), 0);
 
   let nextIndex = -1;
+  let nearestDate = null;
   list.forEach((batch, index) => {
     if (!(Number(batch.quantity) > 0) || !batch.expiryDate) return;
-    if (
-      nextIndex === -1 ||
-      new Date(batch.expiryDate) < new Date(list[nextIndex].expiryDate)
-    ) {
-      nextIndex = index;
-    }
+    const expiry = new Date(batch.expiryDate);
+    if (!nearestDate || expiry < new Date(nearestDate)) nearestDate = batch.expiryDate;
+    if (isBatchExpired(batch, now)) return;
+    if (nextIndex === -1 || expiry < new Date(list[nextIndex].expiryDate)) nextIndex = index;
   });
-
-  const nearestDate = nextIndex >= 0 ? list[nextIndex].expiryDate : null;
 
   return {
     count: list.length,
