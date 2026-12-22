@@ -1,3 +1,41 @@
+import { daysUntil } from "./dashboardMetrics";
+
+// The expiry date is the last day a batch may be sold, in Indian calendar days.
+// Mirrors utils/batchExpiry.js on the backend, which enforces it.
+export function isBatchExpired(batch, now = new Date()) {
+  const days = daysUntil(batch?.expiryDate, now);
+  return days != null && days < 0;
+}
+
+// Units of a medicine a new sale may use, leaving out expired batches.
+export function getSellableQuantity(medicine, now = new Date()) {
+  const batches = medicine?.batches?.length > 0 ? medicine.batches : [medicine];
+  return batches.reduce(
+    (sum, batch) => (isBatchExpired(batch, now) ? sum : sum + (Number(batch?.quantity) || 0)),
+    0,
+  );
+}
+
+function sameBatch(a, b) {
+  return String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+}
+
+export function findBatch(medicine, batchNumber) {
+  if (!batchNumber?.trim()) return null;
+  return medicine?.batches?.find((batch) => sameBatch(batch.batchNumber, batchNumber)) || null;
+}
+
+// A bill being edited keeps the units it already sold, even from a batch that
+// has expired since, so that batch has to stay available to it.
+export function isBatchOnInvoice(invoice, medicineId, batchNumber) {
+  return Boolean(
+    invoice?.items?.some(
+      (item) =>
+        getMedicineId(item.medicine) === medicineId && sameBatch(item.batchNumber, batchNumber),
+    ),
+  );
+}
+
 export function getLineUnits(item) {
   return (Number(item?.quantity) || 0) + (Number(item?.free) || 0);
 }
@@ -28,9 +66,9 @@ export function getAvailableStockForLine({
     const batch = medicine.batches.find(
       (b) => b.batchNumber.toLowerCase() === selectedBatchNum.toLowerCase(),
     );
-    available = batch ? Number(batch.quantity) || 0 : 0;
+    available = batch && !isBatchExpired(batch) ? Number(batch.quantity) || 0 : 0;
   } else {
-    available = Number(medicine.quantity) || 0;
+    available = getSellableQuantity(medicine);
   }
 
   const invoiceWasActive =
@@ -65,7 +103,7 @@ export function getMedicineStockLabel(medicine, medicines, formItems, editingInv
     (item) => getMedicineId(item.medicine) === medicine._id,
   );
   if (index < 0) {
-    return `Stock: ${Number(medicine.quantity) || 0}`;
+    return `Stock: ${getSellableQuantity(medicine)}`;
   }
   const available = getAvailableStockForLine({
     formItems,
