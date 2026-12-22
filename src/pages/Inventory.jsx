@@ -118,7 +118,7 @@ function BatchPanel({ item, batches, now, deletingBatchKey, onAdd, onEdit, onDel
                     {idx === overview.nextIndex && (
                       <span
                         className="inv-chip inv-chip-info"
-                        title="Sales without a chosen batch draw from the earliest-expiring batch with stock first (FEFO)."
+                        title="Sales without a chosen batch draw from the earliest-expiring batch with stock first (FEFO). Expired batches are skipped."
                       >
                         Sells first
                       </span>

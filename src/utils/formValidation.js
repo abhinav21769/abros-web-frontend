@@ -1,6 +1,8 @@
 import {
+  findBatch,
   getAvailableStockForLine,
   getLineUnits,
+  isBatchExpired,
 } from "./invoiceStock";
 
 const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
@@ -321,6 +323,14 @@ export function validateInvoiceForm(form, options = {}) {
 
       const requested = getLineUnits(item);
       if (requested > available) {
+        const medicine = medicines.find((med) => med._id === item.medicine);
+        if (isBatchExpired(findBatch(medicine, item.batchNumber))) {
+          // Short, because the batch column is narrow. A bill being edited may
+          // keep what it already sold from the batch, just not add to it.
+          errors[`items.${index}.batchNumber`] =
+            available > 0 ? `Expired. Keep ${available} or fewer.` : "Expired. Pick another.";
+          return;
+        }
         errors[`items.${index}.quantity`] =
           `Only ${available} unit(s) available in stock.`;
       }

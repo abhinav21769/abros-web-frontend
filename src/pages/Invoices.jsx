@@ -37,7 +37,12 @@ import {
 } from "../utils/dateUtils";
 
 import { calculateInvoiceTax, GST_RATE_OPTIONS } from "../utils/invoiceTax";
-import { getAvailableStockForLine } from "../utils/invoiceStock";
+import {
+  getAvailableStockForLine,
+  getSellableQuantity,
+  isBatchExpired,
+  isBatchOnInvoice,
+} from "../utils/invoiceStock";
 import {
   clearFieldError,
   fieldClass,
@@ -300,9 +305,18 @@ function getMedicineDefaultRate(med, invoiceType = "sale") {
 }
 
 // The batch a sale line draws from when no batch is picked explicitly (FEFO).
-function pickActiveBatch(med) {
-  const batches = med?.batches || [];
+function pickActiveBatch(med, invoiceType) {
+  const all = med?.batches || [];
+  // A sale never starts from an expired batch. A purchase only borrows the
+  // batch's details, so any will do.
+  const inDate = invoiceType === "purchase" ? all : all.filter((b) => !isBatchExpired(b));
+  const batches = inDate.length > 0 ? inDate : all;
   return batches.find((b) => b.quantity > 0) || batches[0] || null;
+}
+
+function getBatchOptionLabel(batch) {
+  const expiry = `${isBatchExpired(batch) ? "Expired" : "Exp"}: ${formatCalendarDate(batch.expiryDate) || "—"}`;
+  return `${batch.batchNumber} (${expiry}, Qty: ${batch.quantity}, Rate: ₹${batch.rate})`;
 }
 
 // PTR is what a sale line is billed at; it defaults from the batch.
@@ -553,7 +567,7 @@ export default function Invoices() {
         const med = medicines.find((m) => m._id === value);
         const type = editing?.invoiceType || invoiceType;
         if (med) {
-          const activeBatch = pickActiveBatch(med);
+          const activeBatch = pickActiveBatch(med, type);
           items[index].medicineName = med.name;
           items[index].batchNumber = activeBatch?.batchNumber || med.batchNumber || "";
           items[index].expiryDate = activeBatch?.expiryDate ? toDateInputValue(activeBatch.expiryDate) : (med.expiryDate ? toDateInputValue(med.expiryDate) : "");
@@ -582,7 +596,7 @@ export default function Invoices() {
           // No batch picked means FEFO at save time, so mirror that batch here.
           const selectedBatch =
             med.batches.find((b) => b.batchNumber === value) ||
-            (value ? null : pickActiveBatch(med));
+            (value ? null : pickActiveBatch(med, editing?.invoiceType || invoiceType));
           if (selectedBatch) {
             items[index].expiryDate = toDateInputValue(selectedBatch.expiryDate);
             items[index].mrp = String(selectedBatch.mrp ?? "");
@@ -594,7 +608,12 @@ export default function Invoices() {
 
       return { ...prev, items };
     });
-    setFormErrors((prev) => clearFieldError(prev, `items.${index}.${field}`));
+    setFormErrors((prev) => {
+      const next = clearFieldError(prev, `items.${index}.${field}`);
+      return ["medicine", "quantity", "free"].includes(field)
+        ? clearFieldError(next, `items.${index}.batchNumber`)
+        : next;
+    });
   };
 
   const addItem = () => {
@@ -651,7 +670,7 @@ export default function Invoices() {
         label: m.name,
         sublabel: [
           `${formIsPurchase ? "Rate" : "PTR"} ₹${getMedicineDefaultRate(m, formInvoiceType)}`,
-          formIsPurchase ? null : `Stock ${m.quantity ?? 0}`,
+          formIsPurchase ? null : `Stock ${getSellableQuantity(m)}`,
         ]
           .filter(Boolean)
           .join(" • "),
@@ -1287,13 +1306,21 @@ export default function Invoices() {
                             handleItemChange(index, "batchNumber", e.target.value)
                           }
                           disabled={!item.medicine}
+                          className={fieldClass(formErrors, `items.${index}.batchNumber`)}
                         >
                           <option value="">Auto (FEFO)</option>
                           {medicines
                             .find((m) => m._id === item.medicine)
                             ?.batches?.map((b) => (
-                              <option key={b._id || b.batchNumber} value={b.batchNumber}>
-                                {b.batchNumber} (Qty: {b.quantity}, Rate: ₹{b.rate})
+                              <option
+                                key={b._id || b.batchNumber}
+                                value={b.batchNumber}
+                                disabled={
+                                  isBatchExpired(b) &&
+                                  !isBatchOnInvoice(editing, item.medicine, b.batchNumber)
+                                }
+                              >
+                                {getBatchOptionLabel(b)}
                               </option>
                             ))}
                         </select>
@@ -1306,6 +1333,7 @@ export default function Invoices() {
                           placeholder="e.g. B-101"
                         />
                       )}
+                      <FieldError message={itemFieldError(index, "batchNumber")} />
                     </div>
 
                     <div className="input-group input-group-hsn">
