@@ -15,6 +15,7 @@ import {
   Moon,
 } from "lucide-react";
 import BrandLogo from "../BrandLogo";
+import AppVersion from "../AppVersion";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 
@@ -137,6 +138,8 @@ export default function Sidebar({ isOpen = false, onClose }) {
           <LogOut size={15} />
           Sign Out
         </button>
+
+        <AppVersion />
       </div>
     </aside>
   );

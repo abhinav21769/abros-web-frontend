@@ -73,6 +73,10 @@ async function request(path, options = {}) {
   return data;
 }
 
+export const systemApi = {
+  version: () => request("/version"),
+};
+
 export const authApi = {
   login: (body) =>
     request("/api/auth/login", {
