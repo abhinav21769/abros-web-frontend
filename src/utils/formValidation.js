@@ -1,3 +1,4 @@
+import { parseDlNumbers } from "./dlNumbers";
 import {
   getAvailableStockForLine,
   getLineUnits,
@@ -123,8 +124,8 @@ export function validateCustomerForm(form) {
   );
   if (gstinError) errors.gstin = gstinError;
 
-  if (form.dlNo?.trim() && form.dlNo.trim().length < 3) {
-    errors.dlNo = "Drug license number must be at least 3 characters.";
+  if (parseDlNumbers(form.dlNos).some((number) => number.length < 3)) {
+    errors.dlNos = "Each drug license number must be at least 3 characters.";
   }
 
   return errors;
