@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Pencil, Trash2, TrendingUp } from "lucide-react";
+import { Plus, Pencil, Trash2, TrendingUp, X } from "lucide-react";
 import PageHeader from "../components/ui/PageHeader";
 import Pagination from "../components/ui/Pagination";
 import Modal from "../components/ui/Modal";
@@ -15,13 +15,14 @@ import {
   hasErrors,
   validateCustomerForm,
 } from "../utils/formValidation";
+import { formatDlNumbers, parseDlNumbers } from "../utils/dlNumbers";
 
 const emptyForm = {
   name: "",
   address: "",
   contact: "",
   gstin: "",
-  dlNo: "",
+  dlNos: [""],
 };
 
 export default function Customers() {
@@ -64,13 +65,14 @@ export default function Customers() {
   };
 
   const prepareEdit = (item) => {
+    const dlNos = parseDlNumbers(item.dlNo);
     setEditing(item);
     setForm({
       name: item.name,
       address: item.address,
       contact: item.contact || "",
       gstin: item.gstin || "",
-      dlNo: item.dlNo || "",
+      dlNos: dlNos.length ? dlNos : [""],
     });
     setFormErrors({});
   };
@@ -120,6 +122,11 @@ export default function Customers() {
     setFormErrors((prev) => clearFieldError(prev, name));
   };
 
+  const updateDlNos = (update) => {
+    setForm((prev) => ({ ...prev, dlNos: update(prev.dlNos) }));
+    setFormErrors((prev) => clearFieldError(prev, "dlNos"));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     const errors = validateCustomerForm(form);
@@ -136,7 +143,8 @@ export default function Customers() {
       address: form.address,
       contact: form.contact || undefined,
       gstin: form.gstin || undefined,
-      dlNo: form.dlNo || undefined,
+      // Sent even when empty, so removing the last licence is saved.
+      dlNo: formatDlNumbers(form.dlNos),
     };
 
     try {
@@ -321,13 +329,40 @@ export default function Customers() {
             </div>
             <div className="input-group full-width">
               <label>Drug License No.</label>
-              <input
-                name="dlNo"
-                value={form.dlNo}
-                onChange={handleChange}
-                className={fieldClass(formErrors, "dlNo")}
-              />
-              <FieldError message={formErrors.dlNo} />
+              {form.dlNos.map((dlNo, index) => (
+                <div key={index} style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                  <input
+                    value={dlNo}
+                    onChange={(e) =>
+                      updateDlNos((list) =>
+                        list.map((entry, i) => (i === index ? e.target.value : entry)),
+                      )
+                    }
+                    aria-label={`Drug license number ${index + 1}`}
+                    className={fieldClass(formErrors, "dlNos")}
+                    style={{ flex: 1, minWidth: 0 }}
+                  />
+                  {form.dlNos.length > 1 && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => updateDlNos((list) => list.filter((_, i) => i !== index))}
+                      aria-label={`Remove drug license number ${index + 1}`}
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
+                </div>
+              ))}
+              <FieldError message={formErrors.dlNos} />
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                style={{ alignSelf: "flex-start" }}
+                onClick={() => updateDlNos((list) => [...list, ""])}
+              >
+                <Plus size={14} /> Add another D.L. No.
+              </button>
             </div>
             {editing && (
               <p className="form-note full-width">

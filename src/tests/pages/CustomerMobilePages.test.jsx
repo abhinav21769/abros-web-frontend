@@ -93,6 +93,27 @@ describe('Customers form on mobile vs desktop', () => {
     );
   });
 
+  it('edits several drug licences and saves them comma separated', async () => {
+    setMobile(true);
+    customersApi.get.mockResolvedValue({ data: { ...customer, dlNo: '20B-1, 21B-2' } });
+    customersApi.update.mockResolvedValue({ message: 'Customer updated' });
+    const user = userEvent.setup();
+    renderAt('/customers/c1/edit');
+
+    expect(await screen.findByLabelText('Drug license number 2')).toHaveValue('21B-2');
+    await user.click(screen.getByRole('button', { name: /Add another/ }));
+    await user.type(screen.getByLabelText('Drug license number 3'), '20b-3');
+    await user.click(screen.getByRole('button', { name: 'Remove drug license number 1' }));
+    await user.click(screen.getByRole('button', { name: 'Update' }));
+
+    await waitFor(() =>
+      expect(customersApi.update).toHaveBeenCalledWith(
+        'c1',
+        expect.objectContaining({ dlNo: '21B-2, 20B-3' })
+      )
+    );
+  });
+
   it('saves from the page and goes back to the list', async () => {
     setMobile(true);
     customersApi.update.mockResolvedValue({ message: 'Customer updated' });
