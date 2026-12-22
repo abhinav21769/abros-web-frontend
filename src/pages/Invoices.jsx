@@ -23,6 +23,7 @@ import LottieLoader from "../components/ui/LottieLoader";
 import InvoicePreviewModal from "../components/InvoicePreviewModal";
 import AddMedicineModal from "../components/AddMedicineModal";
 import useFormRoute from "../hooks/useFormRoute";
+import BilledCustomerNote from "../components/BilledCustomerNote";
 import { invoicesApi, customersApi, medicinesApi } from "../api/client";
 import { useToast } from "../context/ToastContext";
 import {
@@ -77,6 +78,7 @@ const emptyForm = {
   paymentType: "credit",
   invoiceDate: getTodayDateInputValue(),
   paidAt: "",
+  refreshCustomerDetails: false,
   items: [makeEmptyItem()],
 };
 
@@ -493,7 +495,11 @@ export default function Invoices() {
       setEditing(item);
       setForm({
         invoiceNumber: item.invoiceNumber,
-        customer: item.customer?._id || item.customer || "",
+        // A deleted customer still has saved details on the bill, but no id.
+        customer:
+          item.customer?._id ||
+          (typeof item.customer === "string" ? item.customer : ""),
+        refreshCustomerDetails: false,
         supplier: item.supplier || "",
         supplierAddress: item.supplierAddress || "",
         supplierContact: item.supplierContact || "",
@@ -827,6 +833,9 @@ export default function Invoices() {
     } else {
       payload.invoiceType = "sale";
       payload.customer = form.customer;
+      if (editing && form.refreshCustomerDetails) {
+        payload.refreshCustomerDetails = true;
+      }
     }
 
     try {
@@ -1276,6 +1285,18 @@ export default function Invoices() {
                   <FieldError message={formErrors.customer} />
                 </div>
               )}
+              {!formIsPurchase &&
+                editing?.customer?._id &&
+                editing.customer._id === form.customer && (
+                  <BilledCustomerNote
+                    billed={editing.customer}
+                    current={customers.find((c) => c._id === form.customer)}
+                    refresh={form.refreshCustomerDetails}
+                    onRefreshChange={(refreshCustomerDetails) =>
+                      setForm((prev) => ({ ...prev, refreshCustomerDetails }))
+                    }
+                  />
+                )}
               <div className="input-group">
                 <label>Payment Type *</label>
                 <select

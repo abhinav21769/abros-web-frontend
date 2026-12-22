@@ -329,6 +329,11 @@ export default function Customers() {
               />
               <FieldError message={formErrors.dlNo} />
             </div>
+            {editing && (
+              <p className="form-note full-width">
+                Changes apply to new bills only. Existing bills keep their old details.
+              </p>
+            )}
           </form>
         </Modal>
       )}
