@@ -4,7 +4,7 @@ import { ArrowLeft, Plus } from "lucide-react";
 import AddMedicineModal from "../AddMedicineModal";
 import BilledCustomerNote from "../BilledCustomerNote";
 import SearchSelect from "../SearchSelect";
-import FieldError from "../ui/FieldError";
+import Field from "../ui/Field";
 import { Dialog } from "../ui/Sheet";
 import InvoiceLine from "./InvoiceLine";
 import InvoiceSummary from "./InvoiceSummary";
@@ -93,29 +93,6 @@ export function CustomerPicker({ customers, value, text, onSelect, ...rest }) {
       className="picker-customer"
       {...rest}
     />
-  );
-}
-
-/** A labelled input bound to one field of the bill. */
-function Field({ label, name, form, errors, onChange, className = "", children, ...input }) {
-  const error = errors[name];
-  const shared = {
-    name,
-    value: form[name],
-    onChange: (e) => onChange(name, e.target.value),
-    "aria-invalid": error ? true : undefined,
-    "aria-describedby": error ? `bill-${name}-error` : undefined,
-  };
-  return (
-    <div className={`bill-field ${className}`.trim()}>
-      <label>
-        <span>{label}</span>
-        {children ? children(shared) : <input {...shared} {...input} />}
-      </label>
-      <span id={`bill-${name}-error`}>
-        <FieldError message={error} />
-      </span>
-    </div>
   );
 }
 
@@ -418,7 +395,7 @@ export default function InvoiceEditor({
                 </Field>
               </>
             ) : (
-              <div className="bill-field is-name">
+              <div className="field is-name">
                 <span>Customer</span>
                 <CustomerPicker
                   customers={customers}
@@ -443,7 +420,7 @@ export default function InvoiceEditor({
               </div>
             )}
 
-            <fieldset className="bill-field is-payment">
+            <fieldset className="field is-payment">
               <legend>Payment</legend>
               <div className="bill-toggle">
                 {[

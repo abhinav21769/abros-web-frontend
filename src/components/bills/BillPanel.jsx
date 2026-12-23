@@ -54,7 +54,7 @@ export default function BillPanel({ bill, unpaid, busy, onAction, onBack }) {
   ];
 
   return (
-    <article className="bill-panel" aria-label={`Bill ${bill.invoiceNumber}`}>
+    <article className="record" aria-label={`Bill ${bill.invoiceNumber}`}>
       <header>
         {onBack && (
           <button type="button" className="icon-btn" onClick={onBack} aria-label="Back to the list">
@@ -69,7 +69,7 @@ export default function BillPanel({ bill, unpaid, busy, onAction, onBack }) {
         </div>
       </header>
 
-      <div className="bill-panel-total">
+      <div className="record-total">
         <p className={`figure${bill.status === "cancelled" ? " is-void" : ""}`}>
           {formatCurrency(bill.total)}
         </p>
@@ -136,7 +136,7 @@ export default function BillPanel({ bill, unpaid, busy, onAction, onBack }) {
 
       <button
         type="button"
-        className="bill-delete"
+        className="record-delete"
         disabled={Boolean(busy)}
         onClick={() => onAction("delete")}
       >

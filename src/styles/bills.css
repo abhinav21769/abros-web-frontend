@@ -1,4 +1,5 @@
-/* The bills list: unpaid money by age, the bills by month, and the chosen bill. */
+/* The bills list: unpaid money by age, the bills by month, and the chosen bill.
+   The `ledger` layout and the `record` beside it are shared with Inventory. */
 
 .ledger {
   font-variant-numeric: tabular-nums;
@@ -353,19 +354,19 @@
   border: 0;
 }
 
-/* The chosen bill */
-.bill-panel {
+/* The chosen bill or medicine */
+.record {
   padding: 22px 28px 28px;
   font-variant-numeric: tabular-nums;
 }
 
-.bill-panel header {
+.record header {
   display: flex;
   align-items: flex-start;
   gap: 6px;
 }
 
-.bill-panel h2 {
+.record h2 {
   margin-top: 1px;
   font-size: 1.375rem;
   font-weight: 600;
@@ -374,7 +375,7 @@
   overflow-wrap: anywhere;
 }
 
-.bill-panel-total {
+.record-total {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -422,7 +423,7 @@
 }
 
 .bill-tools button:disabled,
-.bill-delete:disabled {
+.record-delete:disabled {
   cursor: default;
   opacity: 0.55;
 }
@@ -454,7 +455,7 @@
   font-size: 0.8125rem;
 }
 
-.bill-panel .pairs {
+.record .pairs {
   border-top: 1px solid var(--border-strong);
 }
 
@@ -468,7 +469,7 @@
   font-weight: 600;
 }
 
-.bill-delete {
+.record-delete {
   min-height: 32px;
   margin-top: 20px;
   padding: 0;
@@ -479,12 +480,12 @@
   cursor: pointer;
 }
 
-.bill-delete:hover:not(:disabled) {
+.record-delete:hover:not(:disabled) {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 
-.bill-sheet-side .bill-panel {
+.record-sheet .record {
   flex: 1;
   overflow-y: auto;
 }
@@ -622,7 +623,7 @@
   .ledger .pagination-page,
   .ledger .pagination-nav-btn,
   .ledger .pagination-limit-select,
-  .bill-delete {
+  .record-delete {
     min-height: 44px;
   }
 
@@ -668,7 +669,7 @@
     font-size: 1rem;
   }
 
-  .bill-panel {
+  .record {
     padding: 14px 16px 28px;
   }
 }

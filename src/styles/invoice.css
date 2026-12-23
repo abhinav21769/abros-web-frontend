@@ -161,22 +161,22 @@
 }
 
 /* Fields */
-.bill-field {
+.field {
   min-width: 0;
 }
 
-.bill-field > span:first-child,
-.bill-field > label > span:first-child,
-.bill-field legend {
+.field > span:first-child,
+.field > label > span:first-child,
+.field legend {
   display: block;
   margin-bottom: 4px;
   color: var(--text-muted);
   font-size: 0.8125rem;
 }
 
-.bill-field input:not([type="radio"]),
-.bill-field select,
-.bill-field textarea,
+.field input:not([type="radio"]),
+.field select,
+.field textarea,
 .bill-medicine input {
   width: 100%;
   height: 36px;
@@ -190,13 +190,13 @@
   transition: border-color var(--fast);
 }
 
-.bill-field select {
+.field select {
   padding-right: 26px;
   background-position: right 7px center;
   background-size: 14px;
 }
 
-.bill-field textarea {
+.field textarea {
   height: auto;
   min-height: 36px;
   padding-block: 7px;
@@ -210,15 +210,15 @@
   font-weight: 400;
 }
 
-.bill-field input:not([type="radio"]):hover,
-.bill-field select:hover,
+.field input:not([type="radio"]):hover,
+.field select:hover,
 .bill-medicine input:hover {
   border-color: var(--text-light);
 }
 
-.bill-field input:not([type="radio"]):focus,
-.bill-field select:focus,
-.bill-field textarea:focus,
+.field input:not([type="radio"]):focus,
+.field select:focus,
+.field textarea:focus,
 .bill-medicine input:focus {
   border-color: var(--primary);
   outline: 2px solid var(--primary);
@@ -385,7 +385,7 @@
 }
 
 /* On a wide screen the head above names the columns. */
-.bill-line .bill-field > span:first-child,
+.bill-line .field > span:first-child,
 .bill-line .bill-amount > span {
   position: absolute;
   width: 1px;
@@ -394,18 +394,18 @@
   clip-path: inset(50%);
 }
 
-.bill-line .bill-field > span:first-child {
+.bill-line .field > span:first-child {
   margin: 0;
 }
 
-.bill-line .bill-field input,
-.bill-line .bill-field select,
+.bill-line .field input,
+.bill-line .field select,
 .bill-medicine input {
   padding-inline: 8px;
 }
 
-.bill-line:not(.is-active) .bill-field input:not(:hover),
-.bill-line:not(.is-active) .bill-field select:not(:hover),
+.bill-line:not(.is-active) .field input:not(:hover),
+.bill-line:not(.is-active) .field select:not(:hover),
 .bill-line:not(.is-active) .bill-medicine input:not(:hover) {
   border-color: transparent;
   background-color: transparent;
@@ -695,15 +695,15 @@ button.shelf-row:disabled {
     height: 42px;
   }
 
-  .bill-field input:not([type="radio"]),
-  .bill-field select,
+  .field input:not([type="radio"]),
+  .field select,
   .bill-medicine input {
     height: 44px;
     /* Smaller text makes iPhones zoom in on the field. */
     font-size: 1rem;
   }
 
-  .bill-field textarea {
+  .field textarea {
     font-size: 1rem;
   }
 
@@ -736,7 +736,7 @@ button.shelf-row:disabled {
     padding: 0;
   }
 
-  .bill-line .bill-field > span:first-child,
+  .bill-line .field > span:first-child,
   .bill-line .bill-amount > span {
     position: static;
     width: auto;

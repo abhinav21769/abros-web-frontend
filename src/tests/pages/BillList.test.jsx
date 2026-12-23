@@ -142,6 +142,16 @@ describe("what the list shows", () => {
     expect(status[4]).toMatch(/^Paid \d\d \w+/);
   });
 
+  it("starts the next page at its first bill", async () => {
+    server = Array.from({ length: 25 }, (_, i) => sale(i, i, "paid"));
+    const user = await open();
+    const start = document.querySelector(".ledger-bar").previousElementSibling;
+    start.getBoundingClientRect = () => ({ top: -600 });
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => expect(rows()).toHaveLength(5));
+    expect(start.scrollIntoView.mock.contexts).toEqual([start]);
+  });
+
   it("adds up what is unpaid by age", async () => {
     await open();
     const ages = within(await screen.findByRole("region", { name: "Unpaid bills by age" }));

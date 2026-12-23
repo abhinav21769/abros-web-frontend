@@ -158,7 +158,7 @@ export default function InvoiceLine({
             </button>
           )}
         </div>
-        <label className="bill-field is-batch">
+        <label className="field is-batch">
           <span>Batch</span>
           <BatchField
             line={line}
@@ -169,23 +169,23 @@ export default function InvoiceLine({
             onBatch={onBatch}
           />
         </label>
-        <label className="bill-field is-hsn">
+        <label className="field is-hsn">
           <span>HSN</span>
           <input {...field("hsn")} inputMode="numeric" placeholder="3004" readOnly={Boolean(line.medicine)} />
         </label>
-        <label className="bill-field is-num">
+        <label className="field is-num">
           <span>Qty</span>
           <input {...field("quantity")} type="number" min="1" />
         </label>
-        <label className="bill-field is-num">
+        <label className="field is-num">
           <span>Free</span>
           <input {...field("free")} type="number" min="0" />
         </label>
-        <label className="bill-field is-num">
+        <label className="field is-num">
           <span>Disc %</span>
           <input {...field("discount")} type="number" min="0" max="100" step="0.01" />
         </label>
-        <label className="bill-field is-gst">
+        <label className="field is-gst">
           <span>GST</span>
           <select {...field("gstRate")}>
             {GST_RATE_OPTIONS.map((rate) => (
@@ -195,7 +195,7 @@ export default function InvoiceLine({
             ))}
           </select>
         </label>
-        <label className="bill-field is-num is-price">
+        <label className="field is-num is-price">
           <span>{isPurchase ? "Rate" : "PTR"}</span>
           <input {...field(price)} type="number" min="0" step="0.01" placeholder="0.00" data-last-field />
         </label>

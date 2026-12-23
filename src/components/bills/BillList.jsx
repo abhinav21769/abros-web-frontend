@@ -10,6 +10,7 @@ import { billParty } from "../../utils/dashboardData";
 import { formatCalendarDate } from "../../utils/dateUtils";
 import { formatCurrency } from "../../utils/gstReport";
 import { downloadInvoicePdf, printInvoicePdf, shareInvoicePdf } from "../../utils/invoiceExport";
+import { moveBetweenRows } from "../../utils/rowKeys";
 import PaymentDateModal from "../PaymentDateModal";
 import Pagination from "../ui/Pagination";
 import { Dialog } from "../ui/Sheet";
@@ -240,14 +241,9 @@ export default function BillList({ type, hidden, covered, version, onNew, onEdit
     if (top.current?.getBoundingClientRect().top < 0) top.current.scrollIntoView();
   };
 
-  const moveBetweenRows = (event) => {
-    const list = [...rows.current.querySelectorAll(".ledger-row")];
-    const from = list.indexOf(document.activeElement);
-    const to = { ArrowDown: from + 1, ArrowUp: from - 1, Home: 0, End: list.length - 1 }[event.key];
-    if (from < 0 || to === undefined || !list[to]) return;
-    event.preventDefault();
-    list[to].focus();
-    if (beside) open(bills[to]);
+  const onRowKeys = (event) => {
+    const moved = moveBetweenRows(event, rows.current);
+    if (moved >= 0 && beside) open(bills[moved]);
   };
 
   const act = async (action) => {
@@ -316,7 +312,7 @@ export default function BillList({ type, hidden, covered, version, onNew, onEdit
     shown ? (
       <BillPanel bill={shown} unpaid={unpaid} busy={busy} onAction={act} onBack={onBack} />
     ) : (
-      <div className="bill-panel">
+      <div className="record">
         {onBack && (
           <button type="button" className="btn btn-secondary" onClick={onBack}>
             Back to the list
@@ -372,7 +368,9 @@ export default function BillList({ type, hidden, covered, version, onNew, onEdit
           </p>
         )}
 
-        <div className="ledger-bar" ref={top}>
+        {/* Where the list starts: the bar itself stays in view, so it cannot tell. */}
+        <div ref={top} />
+        <div className="ledger-bar">
           <div className="dash-filter" role="group" aria-label="Show">
             {views.map(({ id, label }) => (
               <button
@@ -433,7 +431,7 @@ export default function BillList({ type, hidden, covered, version, onNew, onEdit
           <div
             className={`ledger-rows${waiting ? " is-waiting" : ""}`}
             ref={rows}
-            onKeyDown={moveBetweenRows}
+            onKeyDown={onRowKeys}
             aria-busy={waiting}
           >
             {months.map((month) => (
@@ -486,7 +484,7 @@ export default function BillList({ type, hidden, covered, version, onNew, onEdit
         open={!beside && !covered && Boolean(linked)}
         // Escape closes the payment question before the bill under it.
         onClose={() => (paying ? setPaying(null) : closeTop())}
-        className="sheet-side bill-sheet-side"
+        className="sheet-side record-sheet"
         label="Bill"
       >
         {panelFor(closeTop)}
