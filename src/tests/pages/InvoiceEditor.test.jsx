@@ -79,13 +79,14 @@ beforeEach(() => {
 describe("writing a bill", () => {
   it("starts on the customer, or the supplier of a purchase", async () => {
     await open("/invoices/new", "sale");
-    expect(form.customer()).toHaveFocus();
+    // The cursor moves just after the page is drawn.
+    await waitFor(() => expect(form.customer()).toHaveFocus());
     expect(form.header("invoiceNumber")).toHaveValue("AH-2026-001");
   });
 
   it("takes the number series from the address", async () => {
     await open("/invoices/new?type=purchase", "purchase");
-    expect(form.header("supplier")).toHaveFocus();
+    await waitFor(() => expect(form.header("supplier")).toHaveFocus());
     expect(form.header("invoiceNumber")).toHaveValue("PO-2026-001");
   });
 
@@ -172,7 +173,7 @@ describe("writing a bill", () => {
     await waitFor(() => expect(form.medicine(0)).toHaveValue("ZINC SYRUP"));
     expect(form.field(0, "gstRate")).toHaveValue("12");
     expect(form.header("supplier")).toHaveValue("SUPPLIER");
-    expect(form.medicine(0)).toHaveFocus();
+    await waitFor(() => expect(form.medicine(0)).toHaveFocus());
   });
 
   it("asks before throwing an unsaved bill away", async () => {
