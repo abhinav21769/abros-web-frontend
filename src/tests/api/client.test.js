@@ -42,6 +42,27 @@ describe('API Client', () => {
     expect(options.headers.Authorization).toBe('Bearer token-abc-123');
   });
 
+  it('reads every page of bills in an order no two bills share', async () => {
+    const page = (items) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, data: { items, pagination: { totalPages: 2 } } }),
+    });
+    const fetched = vi
+      .fn()
+      .mockResolvedValueOnce(page([{ _id: 'b2' }]))
+      .mockResolvedValueOnce(page([{ _id: 'b1' }]));
+    vi.stubGlobal('fetch', fetched);
+
+    const bills = await invoicesApi.listAll({ invoiceType: 'sale' });
+
+    expect(bills.map((bill) => bill._id)).toEqual(['b2', 'b1']);
+    const asked = fetched.mock.calls.map(([url]) => new URL(url, 'http://x').searchParams);
+    expect(asked.map((query) => query.get('page'))).toEqual(['1', '2']);
+    expect(asked.map((query) => query.get('sortBy'))).toEqual(['invoiceNumber', 'invoiceNumber']);
+    expect(asked[0].get('invoiceType')).toBe('sale');
+  });
+
   it('throws extracted error message on API failure', async () => {
     global.fetch = vi.fn().mockResolvedValue({
       ok: false,

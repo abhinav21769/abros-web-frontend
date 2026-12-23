@@ -147,7 +147,10 @@ export const invoicesApi = {
     request(`/api/invoices/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   remove: (id) => request(`/api/invoices/${id}`, { method: "DELETE" }),
   stats: () => request("/api/invoices/stats"),
-  listAll: (params = {}) => listAllPages(invoicesApi.list, params),
+  // By bill number, which no two bills share. Bills entered at the same moment
+  // have no fixed order otherwise: one can come on two pages, and another on none.
+  listAll: (params = {}) =>
+    listAllPages(invoicesApi.list, { sortBy: "invoiceNumber", ...params }),
   generateNumber: (invoiceType = "sale") =>
     request(
       `/api/invoices/generate-number?invoiceType=${encodeURIComponent(invoiceType)}`,
