@@ -9,7 +9,7 @@ const isOn = (period, months) => Boolean(period) && months.every(({ index }) => 
 /**
  * The financial year every row shares: a bar for each month, and each quarter's
  * total above its three. The tallest month fills the height, so a row shows when
- * a medicine sells and not how much. With `onPick` the months and quarters are
+ * something sells and not how much. With `onPick` the months and quarters are
  * buttons; without it the whole year is only a drawing.
  */
 function Year({ year, values, measure, period, onPick }) {
@@ -64,16 +64,17 @@ function Year({ year, values, measure, period, onPick }) {
   );
 }
 
-/** One medicine's year. */
-export function SalesBars({ row, measure, ...shared }) {
+/** The year of one row. */
+export function SalesBars({ row, measure = "value", ...shared }) {
   return <Year values={row.months.map((month) => month[measure])} measure={measure} {...shared} />;
 }
 
 /**
- * What the medicines in the list sold together. Picking a month or a quarter of
- * it limits the whole list to that. `beside` stands next to it on a phone.
+ * What all rows in the list make together. Picking a month or a quarter of it
+ * limits the whole list to that. `label` says what the rows are and `noun` is what
+ * one of them is called. `beside` stands next to it on a phone.
  */
-export function SalesTotal({ rows, year, measure, picked, period, onPick, beside }) {
+export function SalesTotal({ rows, label, noun, year, measure = "value", picked, period, onPick, beside }) {
   const values = year.months.map(({ index }) =>
     rows.reduce((sum, row) => sum + row.months[index][measure], 0),
   );
@@ -82,7 +83,7 @@ export function SalesTotal({ rows, year, measure, picked, period, onPick, beside
   const when = picked ? `in ${picked.title}` : year.isNow ? "since 1 April" : `in ${year.label}`;
 
   return (
-    <section className="lines-total" aria-label="Sales of these medicines">
+    <section className="lines-total" aria-label={label}>
       <div>
         <p className="figure">
           {show(
@@ -117,7 +118,7 @@ export function SalesTotal({ rows, year, measure, picked, period, onPick, beside
           {half > 0 && half < rows.length && (
             <div>
               <dt>Half of it comes from</dt>
-              <dd>{plural(half, "medicine")}</dd>
+              <dd>{plural(half, noun)}</dd>
             </div>
           )}
         </dl>
@@ -126,11 +127,12 @@ export function SalesTotal({ rows, year, measure, picked, period, onPick, beside
   );
 }
 
-export function SalesAxis({ year, picked, period }) {
+/** The names above the columns: `name` of the first, `sum` of the last, and the others as children. */
+export function SalesAxis({ year, picked, period, name, sum, children }) {
   const on = (months) => (months.some(({ index }) => period?.has(index)) ? "is-on" : "");
   return (
     <div className="lines-axis" aria-hidden="true">
-      <span>Medicine and its sales</span>
+      <span>{name}</span>
       <span className="fy lines-plot">
         {year.quarters.map(({ key, months, short }) => (
           <span key={key} className="fy-quarter">
@@ -145,11 +147,10 @@ export function SalesAxis({ year, picked, period }) {
           </span>
         ))}
       </span>
-      {year.isNow && <span className="lines-figure lines-roomy">In stock</span>}
-      <span className="lines-figure lines-wide">Customers</span>
+      {children}
       <span className={`lines-figure ${picked ? "is-on" : ""}`}>
         {!picked
-          ? "Sold"
+          ? sum
           : picked.months.length === 1
             ? year.months[picked.months[0]].name
             : year.quarters[picked.months[0] / 3].short}

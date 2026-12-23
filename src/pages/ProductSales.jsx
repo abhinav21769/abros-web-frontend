@@ -4,6 +4,7 @@ import { useLocation, useOutletContext } from "react-router-dom";
 import { dashboardApi, medicinesApi } from "../api/client";
 import SalesPanel from "../components/sales/SalesPanel";
 import { SalesAxis, SalesBars, SalesTotal } from "../components/sales/SalesYear";
+import YearSelect from "../components/sales/YearSelect";
 import RecordList from "../components/ui/RecordList";
 import { Dialog } from "../components/ui/Sheet";
 import { useToast } from "../context/ToastContext";
@@ -143,10 +144,6 @@ export default function ProductSales() {
     items: buyers.items?.fy === fy ? buyers.items.customers : undefined,
   };
 
-  const years = loaded?.report.availableFinancialYears || [
-    ...new Set([financialYearOf(), fy]),
-  ].map((value) => ({ value, label: `FY ${salesYear(value).label}` }));
-
   const chooseYear = (next) => {
     setFy(next);
     setPicked(null);
@@ -184,17 +181,7 @@ export default function ProductSales() {
       actions={
         <div className="sold-tools">
           {!phone && measures}
-          <select
-            aria-label="Financial year"
-            value={fy}
-            onChange={(e) => chooseYear(Number(e.target.value))}
-          >
-            {years.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <YearSelect fy={fy} years={loaded?.report.availableFinancialYears} onChoose={chooseYear} />
           <button
             type="button"
             className="btn btn-secondary"
@@ -222,6 +209,8 @@ export default function ProductSales() {
         all.length > 0 ? (
           <SalesTotal
             rows={list.found}
+            label="Sales of these medicines"
+            noun="medicine"
             year={year}
             measure={measure}
             picked={picked}
@@ -233,7 +222,12 @@ export default function ProductSales() {
           !loaded && !sales.error && <div className="lines-wait" />
         )
       }
-      axis={<SalesAxis year={year} picked={picked} period={period} />}
+      axis={
+        <SalesAxis year={year} picked={picked} period={period} name="Medicine and its sales" sum="Sold">
+          {year.isNow && <span className="lines-figure lines-roomy">In stock</span>}
+          <span className="lines-figure lines-wide">Customers</span>
+        </SalesAxis>
+      }
       renderRow={(row) => <SalesRow row={row} year={year} measure={measure} period={period} />}
       renderPanel={(row, onBack) => (
         <SalesPanel

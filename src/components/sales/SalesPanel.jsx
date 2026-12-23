@@ -3,15 +3,10 @@ import { Link } from "react-router-dom";
 import { plural } from "../../utils/billList";
 import { monthName, monthTitle } from "../../utils/dashboardData";
 import { formatCurrency } from "../../utils/gstReport";
-import { batchesSold, buyersOf, roughly, sumMonths } from "../../utils/salesList";
+import { batchesSold, buyersOf, roughly, shareOf, sumMonths } from "../../utils/salesList";
 
 const BUYERS_SHOWN = 5;
 const count = (value) => value.toLocaleString("en-IN");
-
-function shareOf(value, whole) {
-  const share = whole > 0 ? (value / whole) * 100 : 0;
-  return share < 1 ? "under 1%" : `${Math.round(share)}%`;
-}
 
 function howItSells({ is, lastSold, monthly, counted }) {
   if (is.quiet) {

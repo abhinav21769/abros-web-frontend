@@ -1,80 +1,8 @@
-// Pure helpers behind the Customer × Product Monthly Sales page: ranking and
-// searching customers, heat-map levels for the matrix, and the CSV export.
+// The CSV export of the Customer sales page.
 
 export const MONTH_HEADERS = [
   "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar",
 ];
-
-export const HEAT_LEVELS = 4;
-
-export function formatNumber(value) {
-  const num = Number(value);
-  if (value == null || Number.isNaN(num)) return "0";
-  return new Intl.NumberFormat("en-IN").format(num);
-}
-
-export function financialYearLabel(year) {
-  return `FY ${year}-${String(year + 1).slice(-2)}`;
-}
-
-export function customerKey(customer) {
-  return String(customer.customerId || customer.customerName);
-}
-
-export function rankCustomers(customers) {
-  return [...(customers || [])].sort(
-    (a, b) => (Number(b.totalRevenue) || 0) - (Number(a.totalRevenue) || 0),
-  );
-}
-
-// A customer matching on name, contact or GSTIN is kept whole; otherwise it is kept
-// only if some product matches, narrowed to those products.
-export function filterCustomers(customers, search) {
-  const term = (search || "").trim().toLowerCase();
-  if (!term) return customers || [];
-
-  return (customers || [])
-    .map((customer) => {
-      const matchesCustomer = [customer.customerName, customer.contact, customer.gstin].some(
-        (field) => String(field || "").toLowerCase().includes(term),
-      );
-      if (matchesCustomer) return customer;
-
-      const products = (customer.products || []).filter((product) =>
-        String(product.medicineName || "").toLowerCase().includes(term),
-      );
-      return products.length > 0 ? { ...customer, products } : null;
-    })
-    .filter(Boolean);
-}
-
-export function largestCellRevenue(customer) {
-  let max = 0;
-  for (const product of customer.products || []) {
-    for (const cell of product.monthlyData || []) {
-      max = Math.max(max, Number(cell.revenue) || 0);
-    }
-  }
-  return max;
-}
-
-// 0 for an empty cell, otherwise 1..HEAT_LEVELS relative to the largest cell shown.
-export function heatLevel(revenue, max) {
-  const value = Number(revenue) || 0;
-  if (value <= 0 || max <= 0) return 0;
-  return Math.min(HEAT_LEVELS, Math.max(1, Math.ceil((value / max) * HEAT_LEVELS)));
-}
-
-export function bestMonth(monthlyTotals) {
-  let best = null;
-  (monthlyTotals || []).forEach((cell, index) => {
-    const revenue = Number(cell?.revenue) || 0;
-    if (revenue > 0 && (!best || revenue > best.revenue)) {
-      best = { month: MONTH_HEADERS[index], revenue };
-    }
-  });
-  return best;
-}
 
 // Month totals across a set of customers; equals the report's grand totals when all are given.
 export function sumMonthlyTotals(customers) {

@@ -1,16 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  MONTH_HEADERS,
-  bestMonth,
-  buildCustomerSalesCsv,
-  customerKey,
-  filterCustomers,
-  financialYearLabel,
-  heatLevel,
-  largestCellRevenue,
-  rankCustomers,
-  sumMonthlyTotals,
-} from "../../utils/customerSales";
+import { MONTH_HEADERS, buildCustomerSalesCsv, sumMonthlyTotals } from "../../utils/customerSales";
 
 const month = (quantity = 0, revenue = 0, free = 0) => ({ quantity, free, revenue });
 const months = (overrides = {}) =>
@@ -44,71 +33,7 @@ const customers = [
   },
 ];
 
-describe("labels and keys", () => {
-  it("formats a financial year", () => {
-    expect(financialYearLabel(2026)).toBe("FY 2026-27");
-  });
-
-  it("keys a customer by id, falling back to name", () => {
-    expect(customerKey(customers[0])).toBe("c1");
-    expect(customerKey({ customerName: "Walk-in" })).toBe("Walk-in");
-  });
-});
-
-describe("rankCustomers", () => {
-  it("orders by revenue without mutating the input", () => {
-    expect(rankCustomers(customers).map((c) => c.customerId)).toEqual(["c2", "c1"]);
-    expect(customers[0].customerId).toBe("c1");
-  });
-});
-
-describe("filterCustomers", () => {
-  it("returns everyone for an empty search", () => {
-    expect(filterCustomers(customers, "  ")).toHaveLength(2);
-  });
-
-  it("keeps a customer whole when its own details match", () => {
-    const result = filterCustomers(customers, "sharma");
-    expect(result).toHaveLength(1);
-    expect(result[0].products).toHaveLength(1);
-    expect(filterCustomers(customers, "abcde1234")).toHaveLength(1);
-    expect(filterCustomers(customers, "98100000")).toHaveLength(1);
-  });
-
-  it("narrows to matching products otherwise", () => {
-    const result = filterCustomers(customers, "amox");
-    expect(result).toHaveLength(1);
-    expect(result[0].customerId).toBe("c2");
-    expect(result[0].products.map((p) => p.id)).toEqual(["p2"]);
-  });
-
-  it("returns nothing when nothing matches", () => {
-    expect(filterCustomers(customers, "zzz")).toEqual([]);
-  });
-});
-
-describe("heat map", () => {
-  it("finds the largest cell", () => {
-    expect(largestCellRevenue(customers[1])).toBe(9000);
-    expect(largestCellRevenue({})).toBe(0);
-  });
-
-  it("scales cells into levels 1-4 and leaves empty cells at 0", () => {
-    expect(heatLevel(0, 100)).toBe(0);
-    expect(heatLevel(10, 0)).toBe(0);
-    expect(heatLevel(1, 100)).toBe(1);
-    expect(heatLevel(50, 100)).toBe(2);
-    expect(heatLevel(51, 100)).toBe(3);
-    expect(heatLevel(100, 100)).toBe(4);
-  });
-});
-
 describe("month totals", () => {
-  it("names the best month", () => {
-    expect(bestMonth(customers[0].monthlyTotals)).toEqual({ month: "Jun", revenue: 2000 });
-    expect(bestMonth(months())).toBeNull();
-  });
-
   it("sums months across customers", () => {
     const total = sumMonthlyTotals(customers);
     expect(total[0]).toEqual({ quantity: 10, free: 0, revenue: 1000 });

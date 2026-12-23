@@ -22,7 +22,7 @@ const MONTH_DAYS = 30.44;
 const firstDay = (key) => new Date(`${key}-01T00:00:00+05:30`);
 const daysBetween = (from, to) => daysUntil(firstDay(to), firstDay(from));
 /** April is 0 and March is 11, as in the report. */
-const placeInYear = (key) => (Number(key.slice(5)) + 8) % 12;
+export const placeInYear = (key) => (Number(key.slice(5)) + 8) % 12;
 export const shortMonth = (key) => monthName(key).slice(0, 3);
 
 /** The twelve months of a financial year, in quarters, and which of them have begun. */
@@ -58,11 +58,23 @@ export function salesYear(fy, now = new Date()) {
   };
 }
 
-/** Until July the months that tell how fast something sells reach into the year before. */
-export const needsYearBefore = (fy, now = new Date()) =>
-  fy === financialYearOf(now) && placeInYear(monthKey(now)) < PACE_MONTHS;
+/**
+ * Whether the last `reach` full months go back into the year before. The three
+ * that tell how fast something sells do so until July.
+ */
+export const needsYearBefore = (fy, now = new Date(), reach = PACE_MONTHS) =>
+  fy === financialYearOf(now) && placeInYear(monthKey(now)) < reach;
 
 const unitsOf = (month) => (month?.quantity || 0) + (month?.free || 0);
+
+/** One month as a report has it. The units include the free ones. */
+export const readMonth = (month) => ({
+  units: unitsOf(month),
+  quantity: month?.quantity || 0,
+  free: month?.free || 0,
+  value: month?.revenue || 0,
+  bills: month?.orderCount || 0,
+});
 
 // How fast a medicine sells, how long its stock lasts at that, and when it last sold.
 // `soldIn` gives the units of a month; the report reaches back to the month `first`.
@@ -113,16 +125,7 @@ export function describeSales({ report, before, medicines }, now = new Date()) {
     .map((id) => {
       const product = products.get(id);
       const medicine = kept.get(id);
-      const months = year.months.map(({ index }) => {
-        const month = product?.monthlyData[index];
-        return {
-          units: unitsOf(month),
-          quantity: month?.quantity || 0,
-          free: month?.free || 0,
-          value: month?.revenue || 0,
-          bills: month?.orderCount || 0,
-        };
-      });
+      const months = year.months.map(({ index }) => readMonth(product?.monthlyData[index]));
       const inStock = medicine ? getSellableQuantity(medicine, now) : null;
       const soldIn = (key) => {
         const source = key < year.months[0].key ? earlier.get(id) : product;
@@ -175,24 +178,33 @@ export function stockNote({ deleted, inStock, lasts, lastSold, is }) {
   return lasts < 365 ? `lasts ${roughly(lasts)}` : roughly(lasts);
 }
 
-/** The fewest medicines that together make half of the sales. */
+/** How much of `whole` something is, in words that fit a line. */
+export function shareOf(value, whole) {
+  const share = whole > 0 ? (value / whole) * 100 : 0;
+  return share < 1 ? "under 1%" : `${Math.round(share)}%`;
+}
+
+/** The fewest medicines or customers that together make half of the sales. */
 export function halfOf(values) {
   const half = values.reduce((total, value) => total + value, 0) / 2;
   let sum = 0;
   return half > 0 ? [...values].sort((a, b) => b - a).findIndex((value) => (sum += value) >= half) + 1 : 0;
 }
 
+/** Whether a customer of the report was deleted since: it has their sales, but not who they were. */
+export const wasDeleted = ({ customerId, customerName, contact, address, gstin }) =>
+  !customerId || (customerName === "Walk-in Customer" && !contact && !address && !gstin);
+
 /** Who bought a medicine, the best customer first. */
 export function buyersOf(customers, id) {
   return customers
-    .flatMap(({ customerId, customerName, products }) => {
-      const sold = products.find((product) => product.id === id);
+    .flatMap((customer) => {
+      const sold = customer.products.find((product) => product.id === id);
       if (!sold) return [];
       return {
-        id: customerId,
-        name: customerName,
-        // What the report calls every customer that was deleted since.
-        deleted: !customerId || customerName === "Walk-in Customer",
+        id: customer.customerId,
+        name: customer.customerName,
+        deleted: wasDeleted(customer),
         units: sold.totalQuantity + sold.totalFree,
         value: sold.totalRevenue,
       };
@@ -223,9 +235,10 @@ export function matchesSales({ name, medicine, customers }, search) {
     .every((word) => text.includes(word));
 }
 
-const byName = (a, b) =>
+export const byName = (a, b) =>
   a.name.localeCompare(b.name, "en", { numeric: true, sensitivity: "base" });
-const by = (value) => (a, b) => {
+/** Sorts by a number, and what has the same one by name. */
+export const by = (value) => (a, b) => {
   const [x, y] = [value(a), value(b)];
   return x === y ? byName(a, b) : x < y ? -1 : 1;
 };

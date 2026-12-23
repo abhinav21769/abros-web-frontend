@@ -10,6 +10,7 @@ import "./styles/records.css";
 import "./styles/stock.css";
 import "./styles/customers.css";
 import "./styles/sales.css";
+import "./styles/buyers.css";
 
 // M-4 FIX: Explicit init call rather than side-effect import
 initLogger();

@@ -16,6 +16,8 @@ const noForms = () => null;
  *
  * - `all`: one row per record, with an `id` and the views it belongs to in `is`.
  * - `type`: what the chosen record is called in the address.
+ * - `matches(row, search)`: whether a search finds the row. It can also answer with
+ *   the part of the row it finds, and the list and the panel then show only that.
  * - `readForm(segments)`: which form the rest of the address asks for, as an
  *   object with the `id` of its record unless that is a new one.
  * - `whyGone(form, row)`: what to say when that form's address leads nowhere.
@@ -63,7 +65,11 @@ export default function useRecordList({
   const found = useMemo(() => {
     const { compare } = sorts.find(({ id }) => id === sort);
     return all
-      .filter((row) => (!filters.view || row.is[filters.view]) && matches(row, filters.search))
+      .flatMap((row) => {
+        const match = matches(row, filters.search);
+        return match === true ? row : match || [];
+      })
+      .filter((row) => !filters.view || row.is[filters.view])
       .sort(compare);
   }, [all, filters, sort, sorts, matches]);
 
@@ -75,7 +81,8 @@ export default function useRecordList({
   // it is in the address, so the Back button closes it. Forms always are.
   const linked = panel?.type === type ? panel.id : "";
   const openId = form ? form.id : linked || (beside && chosen);
-  const shown = openId ? all.find((row) => row.id === openId) : beside && !form ? rows[0] : undefined;
+  const isOpen = (row) => row.id === openId;
+  const shown = openId ? found.find(isOpen) || all.find(isOpen) : beside && !form ? rows[0] : undefined;
 
   const gone = ready && form?.id ? whyGone(form, shown) : "";
   const { close: closeForm } = nav;
