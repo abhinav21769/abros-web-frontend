@@ -10,8 +10,10 @@ const count = (value) => value.toLocaleString("en-IN");
  * The page `useRecordList` runs: a total, filters, one row per record, and the
  * chosen record beside the list, or over it when there is no room beside.
  *
+ * - `noun`: what one record is called, and `nouns` more of them.
  * - `views`: the filters. One with `known: false` cannot be counted yet, and one
  *   with `counted: false` is counted elsewhere on the page.
+ * - `tally`: how many records there are, on a page without `views`.
  * - `actions`: what goes beside the title, instead of the button that adds a record.
  * - `total` and `axis` sit above the rows, on the same columns.
  * - `empty`: what to say when there are no records at all.
@@ -24,15 +26,17 @@ export default function RecordList({
   title,
   actions,
   noun,
+  nouns = `${noun}s`,
   searchLabel,
   searchHint,
   views,
+  tally,
   waiting,
   error,
   onRetry,
   total,
   axis,
-  empty = `No ${noun}s yet.`,
+  empty = `No ${nouns} yet.`,
   renderHeading,
   renderRow,
   renderPanel,
@@ -44,7 +48,6 @@ export default function RecordList({
   const phone = useMediaQuery(PHONE_QUERY);
   const { refs, nav, form, beside, all, rows, shown, openId, linked, filters } = list;
   const { topRef, rowsRef } = refs;
-  const nouns = `${noun}s`;
   const ready = !waiting && !error;
 
   const failed = error && (
@@ -59,7 +62,7 @@ export default function RecordList({
   const record = (onBack) => {
     if (failed && openId && !beside) return <div className="record">{failed}</div>;
     if (form && (list.gone || (form.id && !shown))) return <p className="record muted">Loading…</p>;
-    if (form) return renderForm(form, shown, { key: nav.key, onGuard: list.onGuard, onClose: nav.close });
+    if (form) return renderForm(form, shown, { key: list.formKey, onGuard: list.onGuard, onClose: nav.close });
     if (shown) return renderPanel(shown, onBack);
     return (
       <div className="record">
@@ -103,23 +106,30 @@ export default function RecordList({
         {/* The filters and the dates stay in view together: the bars are read by the dates. */}
         <div className="ledger-top">
           <div className="ledger-bar">
-            <div className="dash-filter" role="group" aria-label="Show">
-              {views.map(({ id, label, hint, known = true, counted = true }) => {
-                const size = id ? all.filter((row) => row.is[id]).length : all.length;
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    title={hint}
-                    aria-pressed={filters.view === id}
-                    disabled={(size === 0 || !known) && filters.view !== id}
-                    onClick={() => list.change({ view: id })}
-                  >
-                    {label} {ready && known && counted && count(size)}
-                  </button>
-                );
-              })}
-            </div>
+            {views ? (
+              <div className="dash-filter" role="group" aria-label="Show">
+                {views.map(({ id, label, hint, known = true, counted = true }) => {
+                  const size = id ? all.filter((row) => row.is[id]).length : all.length;
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      title={hint}
+                      aria-pressed={filters.view === id}
+                      disabled={(size === 0 || !known) && filters.view !== id}
+                      onClick={() => list.change({ view: id })}
+                    >
+                      {label} {ready && known && counted && count(size)}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              // A phone has no room for it, and says it under the list as well.
+              <p className={phone ? "sr-only" : "ledger-tally"} role="status">
+                {ready && tally}
+              </p>
+            )}
             <label className="ledger-search">
               <Search size={16} aria-hidden="true" />
               <input

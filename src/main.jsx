@@ -12,6 +12,7 @@ import "./styles/customers.css";
 import "./styles/sales.css";
 import "./styles/buyers.css";
 import "./styles/gst.css";
+import "./styles/given.css";
 
 // M-4 FIX: Explicit init call rather than side-effect import
 initLogger();

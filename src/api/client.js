@@ -222,10 +222,8 @@ export const customerServicesApi = {
       headers: sectionHeaders(sectionToken),
     });
   },
-  customerNames: (sectionToken) =>
-    request("/api/customer-services/customers", {
-      headers: sectionHeaders(sectionToken),
-    }),
+  listAll: (sectionToken) =>
+    listAllPages((params) => customerServicesApi.list(sectionToken, params)),
   create: (sectionToken, body) =>
     request("/api/customer-services", {
       method: "POST",

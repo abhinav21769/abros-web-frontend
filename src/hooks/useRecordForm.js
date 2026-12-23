@@ -10,14 +10,15 @@ const typed = (value) => (Array.isArray(value) ? value.filter(Boolean).join("\n"
 /**
  * One form's values, errors and saving, for `components/ui/RecordForm`.
  * `onGuard` gets the function the page has to ask before it puts something else in
- * the form's place, so unsaved work is never lost silently.
+ * the form's place, so unsaved work is never lost silently. `kept` are values that
+ * were typed before, and not saved: the form goes on with them.
  */
-export default function useRecordForm(start, onGuard) {
+export default function useRecordForm(start, onGuard, kept) {
   const toast = useToast();
   const location = useLocation();
   const [path] = useState(location.pathname);
   const [initial] = useState(start);
-  const [form, setForm] = useState(initial);
+  const [form, setForm] = useState(kept || initial);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState("");
   const root = useRef(null);

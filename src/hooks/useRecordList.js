@@ -46,6 +46,8 @@ export default function useRecordList({
   const [finished, setFinished] = useState("");
   if (finished && finished !== nav.key) setFinished("");
   const form = finished && finished === nav.key ? null : readForm(nav.segments);
+  // A new form in the place of a new one has the same address, but starts empty.
+  const [started, setStarted] = useState(0);
 
   // How the list was when one of its links was followed, now that Back came here.
   const [before] = useState(location.state?.list);
@@ -172,7 +174,14 @@ export default function useRecordList({
       goTo(1);
     },
     open,
-    openNew: () => guard(() => (form ? nav.replace("new") : nav.open("new"))),
+    /** Tells one form from the next. */
+    formKey: `${nav.key} ${started}`,
+    openNew: () =>
+      guard(() => {
+        setStarted((n) => n + 1);
+        if (form) nav.replace("new");
+        else nav.open("new");
+      }),
     closeTop,
     clearChoice,
     finish,
