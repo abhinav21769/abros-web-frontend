@@ -58,6 +58,12 @@
   --chart-expired: #b02a22;
   --chart-later: #a3b0a8;
 
+  /* Unpaid money, darker (lighter in the dark theme) the longer it has waited */
+  --age-30: #dcb866;
+  --age-60: #c48a0a;
+  --age-90: #935905;
+  --age-over: #5c3204;
+
   --rail-bg: #0e3029;
   --rail-text: #cfe0d8;
   --rail-active: #1c473d;
@@ -124,6 +130,11 @@
   --chart-near: #b98a22;
   --chart-expired: #cf4238;
   --chart-later: #4c5953;
+
+  --age-30: #64501f;
+  --age-60: #94701f;
+  --age-90: #c99a35;
+  --age-over: #f3cf82;
 
   --rail-bg: #131816;
   --rail-text: #b4c0ba;
@@ -362,38 +373,6 @@ a {
   font-size: 0.875rem;
 }
 
-/* Page Tabs */
-.page-tabs {
-  display: flex;
-  gap: 6px;
-  padding: 0 20px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface-elevated);
-}
-
-.page-tab {
-  padding: 12px 18px;
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  margin-bottom: -1px;
-  transition: all 0.15s ease;
-}
-
-.page-tab:hover {
-  color: var(--text-main);
-}
-
-.page-tab.active {
-  color: var(--primary);
-  border-bottom-color: var(--primary);
-  background: var(--surface);
-}
-
 /* Tables */
 .table-wrap {
   width: 100%;
@@ -490,50 +469,6 @@ tbody tr:last-child td {
 .badge-neutral {
   background-color: var(--surface-elevated);
   color: var(--text-muted);
-}
-
-.badge-has-tooltip {
-  position: relative;
-}
-
-.badge-tooltip {
-  visibility: hidden;
-  opacity: 0;
-  position: absolute;
-  bottom: 130%;
-  left: 50%;
-  transform: translateX(-50%) translateY(4px);
-  background-color: var(--text-main);
-  color: var(--bg);
-  text-align: center;
-  padding: 5px 10px;
-  border-radius: 6px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-transform: none;
-  letter-spacing: normal;
-  white-space: nowrap;
-  box-shadow: var(--shadow-md);
-  z-index: 999;
-  pointer-events: none;
-  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
-}
-
-.badge-tooltip::after {
-  content: "";
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  margin-left: -5px;
-  border-width: 5px;
-  border-style: solid;
-  border-color: var(--text-main) transparent transparent transparent;
-}
-
-.badge-has-tooltip:hover .badge-tooltip {
-  visibility: visible;
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
 }
 
 /* Minimalist Executive Paginator */

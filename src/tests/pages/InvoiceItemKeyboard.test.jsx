@@ -10,6 +10,7 @@ import * as form from './invoiceFormDriver';
 vi.mock('../../api/client', () => ({
   invoicesApi: {
     list: vi.fn(),
+    listAll: vi.fn(),
     generateNumber: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
@@ -68,7 +69,7 @@ const openInvoiceForm = async (user) => {
     </MemoryRouter>
   );
 
-  await user.click(await screen.findByRole('button', { name: /New Sale Invoice/i }));
+  await user.click(await screen.findByRole('button', { name: 'New sale' }));
   await form.ready('sale');
 };
 
@@ -80,6 +81,7 @@ beforeEach(() => {
   invoicesApi.list.mockResolvedValue({
     data: { items: [], pagination: { page: 1, pages: 1, total: 0 } },
   });
+  invoicesApi.listAll.mockResolvedValue([]);
   invoicesApi.generateNumber.mockResolvedValue({
     data: { invoiceNumber: 'AH-2026-011' },
   });

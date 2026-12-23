@@ -5,6 +5,7 @@ import "./index.css";
 import "./styles/shell.css";
 import "./styles/dashboard.css";
 import "./styles/invoice.css";
+import "./styles/bills.css";
 
 // M-4 FIX: Explicit init call rather than side-effect import
 initLogger();
