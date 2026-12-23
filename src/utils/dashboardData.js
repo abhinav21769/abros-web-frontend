@@ -10,6 +10,13 @@ import { stockLevel } from "./inventoryView";
 export const NEAR_EXPIRY_DAYS = 180;
 const MONTHS_AHEAD = 12;
 
+/** The class that colours an expiry date: already past, close, or neither. */
+export function expiryTone(expiryDate) {
+  if (isBatchExpired({ expiryDate })) return "is-expired";
+  const days = daysUntil(expiryDate);
+  return days != null && days <= NEAR_EXPIRY_DAYS ? "is-near" : "is-fine";
+}
+
 const MONTH_NAMES = [
   "January",
   "February",

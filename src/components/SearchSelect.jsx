@@ -1,81 +1,87 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, X } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 /**
- * A searchable dropdown driven from the keyboard: the top match is highlighted
- * as you type, Enter picks it, and the arrow keys move the highlight.
+ * A field you type into to pick from a list: the top match is highlighted as you
+ * type, Enter picks it, and the arrow keys move the highlight. Tab picks it too
+ * and carries on to the next field.
  *
- * `options` are `{ value, label, sublabel, searchText, triggerLabel }`.
- * `searchText` is what the filter matches on - it defaults to the label, so a
- * caller that wants a phone number or GSTIN to be searchable puts those in it.
- * `triggerLabel` is what the closed control shows once that option is picked,
- * for callers that want more there than the row's own label.
+ * `options` are `{ value, label, searchText, details }`. `searchText` is what the
+ * filter matches on, so a caller that wants a phone number or GSTIN to be
+ * searchable puts those in it. `details` are the row's other columns: strings, or
+ * `{ text, tone }` to colour one.
+ *
+ * `text` is shown when `value` is no longer among the options. With
+ * `enterMovesOn`, Enter on a filled, closed field is left to the caller.
  */
 export default function SearchSelect({
+  label,
   options,
   value,
+  text = "",
   onSelect,
-  placeholder = "Select...",
-  searchPlaceholder = "Search...",
+  placeholder = "",
   noResultsLabel = "No match for",
   hasError = false,
-  disabled = false,
-  triggerRef,
+  describedBy,
+  enterMovesOn = false,
+  className = "",
 }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  // The row Enter picks. Always starts at the top match, so typing a name and
-  // hitting Enter fills the field without touching the mouse.
+  const id = useId();
+  const inputRef = useRef(null);
+  const listRef = useRef(null);
+  // What has been typed; null while the list is closed.
+  const [search, setSearch] = useState(null);
   const [activeIndex, setActiveIndex] = useState(0);
-  const dropdownRef = useRef(null);
-  const optionsRef = useRef(null);
+  const isOpen = search !== null;
 
-  const selected = useMemo(
-    () => options.find((o) => o.value === value),
-    [options, value],
+  const selectedLabel = useMemo(
+    () => options.find((o) => o.value === value)?.label || text,
+    [options, value, text],
   );
 
   const filtered = useMemo(() => {
-    const term = search.toLowerCase().trim();
+    const term = (search || "").toLowerCase().trim();
     if (!term) return options;
-    return options.filter((o) =>
-      (o.searchText || o.label || "").toLowerCase().includes(term),
-    );
+    return options.filter((o) => (o.searchText || o.label || "").toLowerCase().includes(term));
   }, [options, search]);
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const handleClickOutside = (e) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isOpen]);
 
   // A filter that shrinks the list can leave activeIndex past the end, so the
   // highlight is clamped here rather than chased with an effect.
-  const activeOption = filtered.length
-    ? Math.min(activeIndex, filtered.length - 1)
-    : -1;
+  const activeOption = filtered.length ? Math.min(activeIndex, filtered.length - 1) : -1;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    listRef.current?.scrollIntoView({ block: "nearest" });
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen || activeOption < 0) return;
-    optionsRef.current?.children[activeOption]?.scrollIntoView({
-      block: "nearest",
-    });
+    listRef.current?.children[activeOption]?.scrollIntoView({ block: "nearest" });
   }, [isOpen, activeOption]);
 
-  const selectOption = (option) => {
-    onSelect(option.value);
-    setIsOpen(false);
+  const openWith = (typed) => {
+    setSearch(typed);
+    setActiveIndex(0);
+  };
+
+  const pick = (option) => {
+    // Drawn at once: a Tab that follows has to find the fields this unlocks.
+    flushSync(() => {
+      setSearch(null);
+      onSelect(option.value);
+    });
+    // So that typing again replaces the name instead of adding to it.
+    inputRef.current?.select();
   };
 
   const handleKeyDown = (e) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      e.stopPropagation();
+      if (!isOpen) {
+        openWith("");
+        return;
+      }
       if (!filtered.length) return;
       const step = e.key === "ArrowDown" ? 1 : -1;
       setActiveIndex((activeOption + step + filtered.length) % filtered.length);
@@ -83,98 +89,85 @@ export default function SearchSelect({
     }
 
     if (e.key === "Enter") {
-      // These dropdowns sit inside the invoice form. Enter picks an option
-      // here; it must not submit the form or reach the row's own handler.
+      if (!isOpen && enterMovesOn && selectedLabel) return;
+      // Enter picks an option here; it must not reach the line's own handler.
       e.preventDefault();
       e.stopPropagation();
-      if (activeOption >= 0) selectOption(filtered[activeOption]);
+      if (!isOpen) openWith("");
+      else if (activeOption >= 0) pick(filtered[activeOption]);
       return;
     }
 
-    if (e.key === "Escape") {
+    if (e.key === "Tab" && !e.shiftKey && isOpen && search.trim() && activeOption >= 0) {
+      pick(filtered[activeOption]);
+      return;
+    }
+
+    if (e.key === "Escape" && isOpen) {
       e.preventDefault();
       e.stopPropagation();
-      setIsOpen(false);
+      setSearch(null);
     }
   };
 
-  const openDropdown = (open) => {
-    setIsOpen(open);
-    if (open) setActiveIndex(0);
-  };
-
   return (
-    <div ref={dropdownRef} className="searchable-select-wrap">
-      <button
-        type="button"
-        ref={triggerRef}
-        disabled={disabled}
-        className={`searchable-select-trigger ${hasError ? "has-error" : ""}`}
-        onClick={() => openDropdown(!isOpen)}
-      >
-        <span>
-          {selected ? selected.triggerLabel || selected.label : placeholder}
-        </span>
-        <Search size={15} className="searchable-select-icon" />
-      </button>
+    <div className={`picker ${className}`.trim()}>
+      <input
+        ref={inputRef}
+        type="text"
+        role="combobox"
+        aria-label={label}
+        aria-expanded={isOpen}
+        aria-controls={`${id}-list`}
+        aria-autocomplete="list"
+        aria-activedescendant={isOpen && activeOption >= 0 ? `${id}-${activeOption}` : undefined}
+        aria-invalid={hasError || undefined}
+        aria-describedby={describedBy}
+        autoComplete="off"
+        spellCheck="false"
+        placeholder={selectedLabel || placeholder}
+        value={isOpen ? search : selectedLabel}
+        title={isOpen ? undefined : selectedLabel || undefined}
+        onFocus={(e) => e.target.select()}
+        onClick={() => !isOpen && openWith("")}
+        onChange={(e) => openWith(e.target.value)}
+        onKeyDown={handleKeyDown}
+        onBlur={() => setSearch(null)}
+      />
 
       {isOpen && (
-        <div className="searchable-select-dropdown">
-          <div className="searchable-select-search-box">
-            <Search size={14} className="searchable-select-search-icon" />
-            <input
-              type="text"
-              autoFocus
-              placeholder={searchPlaceholder}
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setActiveIndex(0);
-              }}
-              onKeyDown={handleKeyDown}
-              className="searchable-select-input"
-            />
-            {search && (
-              <button
-                type="button"
-                className="searchable-select-clear"
-                onClick={() => {
-                  setSearch("");
-                  setActiveIndex(0);
-                }}
-              >
-                <X size={12} />
-              </button>
-            )}
-          </div>
-
-          <div className="searchable-select-options" ref={optionsRef}>
-            {filtered.length === 0 ? (
-              <div className="searchable-select-no-results">
-                {noResultsLabel} "{search}"
-              </div>
-            ) : (
-              filtered.map((option, index) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={`searchable-select-option ${option.value === value ? "is-selected" : ""} ${index === activeOption ? "is-active" : ""}`}
-                  onMouseEnter={() => setActiveIndex(index)}
-                  onClick={() => selectOption(option)}
-                >
-                  <div className="searchable-select-option-main">
-                    {option.label}
-                  </div>
-                  {option.sublabel && (
-                    <div className="searchable-select-option-sub">
-                      {option.sublabel}
-                    </div>
-                  )}
-                </button>
-              ))
-            )}
-          </div>
-        </div>
+        <ul
+          id={`${id}-list`}
+          ref={listRef}
+          role="listbox"
+          aria-label={label}
+          // Keeps focus in the field while the mouse is on the list.
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          {filtered.map((option, index) => (
+            <li
+              key={option.value}
+              id={`${id}-${index}`}
+              role="option"
+              aria-selected={index === activeOption}
+              className={index === activeOption ? "is-active" : ""}
+              onMouseMove={() => setActiveIndex(index)}
+              onClick={() => pick(option)}
+            >
+              <b>{option.label}</b>
+              {(option.details || []).map((detail, column) => (
+                <span key={column} className={detail?.tone}>
+                  {detail?.text ?? detail}
+                </span>
+              ))}
+            </li>
+          ))}
+          {filtered.length === 0 && (
+            <li className="is-empty" role="presentation">
+              {noResultsLabel} “{search}”
+            </li>
+          )}
+        </ul>
       )}
     </div>
   );

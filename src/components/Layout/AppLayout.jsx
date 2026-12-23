@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { Ellipsis, LayoutDashboard, Package, Plus, ReceiptText, Search } from "lucide-react";
 import Sidebar, { Account, NavLinks, ThemeButton } from "./Sidebar";
 import CommandPalette from "./CommandPalette";
-import { findActiveNav } from "./navigation";
+import { findActiveNav, isInvoiceForm } from "./navigation";
 import AppVersion from "../AppVersion";
 import BrandLogo from "../BrandLogo";
 import DetailPanel from "../DetailPanel";
@@ -14,8 +14,12 @@ import useMediaQuery, { PHONE_QUERY } from "../../hooks/useMediaQuery";
 const MENU_KEY = "abros_menu";
 const SHORTCUT = /mac|iphone|ipad/i.test(navigator.platform || "") ? "⌘ K" : "Ctrl K";
 
+// Closing the bill then returns to the page it was started from.
+const FROM_HERE = { fromList: true };
+
 // Search would open on top of a half-filled form and could navigate away from it.
-const isFormOpen = () => Boolean(document.querySelector(".modal-overlay, .mobile-page"));
+const isFormOpen = () =>
+  Boolean(document.querySelector(".modal-overlay, .mobile-page, .bill-page"));
 
 function PhoneTabs({ onMore }) {
   const active = findActiveNav(useLocation())?.label;
@@ -30,7 +34,7 @@ function PhoneTabs({ onMore }) {
     <nav className="phone-tabs" aria-label="Main">
       {tab("Dashboard", "/", LayoutDashboard, "Home")}
       {tab("Invoices", "/invoices", ReceiptText, "Bills")}
-      <Link to="/invoices/new" className="phone-tab-new">
+      <Link to="/invoices/new" state={FROM_HERE} className="phone-tab-new">
         <Plus size={22} aria-hidden="true" />
         New sale
       </Link>
@@ -53,7 +57,9 @@ export default function AppLayout() {
   // Bumped when a panel changes a bill, so the page underneath reloads its figures.
   const [dataVersion, setDataVersion] = useState(0);
 
-  const folded = !phone && (menu ? menu === "folded" : !roomy);
+  // Writing a bill takes the whole window: no top bar, and the menu stays folded.
+  const billing = isInvoiceForm(location.pathname);
+  const folded = !phone && (billing || (menu ? menu === "folded" : !roomy));
   const active = findActiveNav(location);
   const outlet = useMemo(() => ({ dataVersion }), [dataVersion]);
   const onChanged = useCallback(() => setDataVersion((n) => n + 1), []);
@@ -76,53 +82,55 @@ export default function AppLayout() {
   }, [searching, openPanel, closeTop]);
 
   return (
-    <div className={`shell${folded ? " is-folded" : ""}`}>
+    <div className={`shell${folded ? " is-folded" : ""}${billing ? " is-billing" : ""}`}>
       <a className="skip-link" href="#main">
         Skip to the page
       </a>
-      {!phone && <Sidebar folded={folded} onFold={toggleMenu} />}
+      {!phone && <Sidebar folded={folded} onFold={billing ? undefined : toggleMenu} />}
 
       <div className="shell-stage">
-        <header className="shell-top">
-          {phone ? (
-            <Link to="/" className="shell-brand">
-              <BrandLogo size={24} />
-              <b>Abros Healthcare</b>
-            </Link>
-          ) : (
-            active && (
-              <p className="shell-crumb">
-                {active.group} / <b>{active.label}</b>
-              </p>
-            )
-          )}
-          <button
-            type="button"
-            className="shell-search"
-            onClick={() => openPanel("search")}
-            aria-label="Search or jump to"
-          >
-            <Search size={17} aria-hidden="true" />
-            <span>Search or jump to</span>
-            <kbd>{SHORTCUT}</kbd>
-          </button>
-          {phone ? (
-            <ThemeButton />
-          ) : (
-            // The bills page has its own button for this.
-            active?.path !== "/invoices" && (
-              <Link to="/invoices/new" className="btn btn-primary">
-                <Plus size={16} aria-hidden="true" /> New sale
+        {!billing && (
+          <header className="shell-top">
+            {phone ? (
+              <Link to="/" className="shell-brand">
+                <BrandLogo size={24} />
+                <b>Abros Healthcare</b>
               </Link>
-            )
-          )}
-        </header>
+            ) : (
+              active && (
+                <p className="shell-crumb">
+                  {active.group} / <b>{active.label}</b>
+                </p>
+              )
+            )}
+            <button
+              type="button"
+              className="shell-search"
+              onClick={() => openPanel("search")}
+              aria-label="Search or jump to"
+            >
+              <Search size={17} aria-hidden="true" />
+              <span>Search or jump to</span>
+              <kbd>{SHORTCUT}</kbd>
+            </button>
+            {phone ? (
+              <ThemeButton />
+            ) : (
+              // The bills page has its own button for this.
+              active?.path !== "/invoices" && (
+                <Link to="/invoices/new" state={FROM_HERE} className="btn btn-primary">
+                  <Plus size={16} aria-hidden="true" /> New sale
+                </Link>
+              )
+            )}
+          </header>
+        )}
         <main id="main" className="shell-main">
           <Outlet context={outlet} />
         </main>
       </div>
 
-      {phone && <PhoneTabs onMore={() => openPanel("menu")} />}
+      {phone && !billing && <PhoneTabs onMore={() => openPanel("menu")} />}
 
       <Sheet open={phone && panel?.type === "menu"} onClose={closeTop} title="Menu" className="sheet-menu">
         <nav aria-label="All pages">

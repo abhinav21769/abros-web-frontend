@@ -79,16 +79,18 @@ export default function Sidebar({ folded, onFold }) {
       <div className="rail-foot">
         <Account />
         <div className="rail-tools">
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={onFold}
-            aria-label={foldLabel}
-            aria-expanded={!folded}
-            title={foldLabel}
-          >
-            <PanelLeft size={18} />
-          </button>
+          {onFold && (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onFold}
+              aria-label={foldLabel}
+              aria-expanded={!folded}
+              title={foldLabel}
+            >
+              <PanelLeft size={18} />
+            </button>
+          )}
           <ThemeButton />
         </div>
         <AppVersion />

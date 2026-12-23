@@ -14,8 +14,13 @@ const PER_GROUP = 5;
 const TYPING_PAUSE_MS = 200;
 
 const ACTIONS = [
-  { title: "New sale", words: "invoice bill", to: "/invoices/new" },
-  { title: "New purchase", words: "invoice bill supplier", to: "/invoices/new?type=purchase" },
+  { title: "New sale", words: "invoice bill", to: "/invoices/new", state: { fromList: true } },
+  {
+    title: "New purchase",
+    words: "invoice bill supplier",
+    to: "/invoices/new?type=purchase",
+    state: { fromList: true },
+  },
   { title: "Add medicine", words: "new inventory stock", to: "/inventory/new" },
   { title: "Add customer", words: "new", to: "/customers/new" },
 ];

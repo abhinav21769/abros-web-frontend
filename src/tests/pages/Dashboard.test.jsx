@@ -36,14 +36,6 @@ const page = (items) => ({ data: { items } });
 let unpaid;
 
 beforeEach(() => {
-  // jsdom has no native dialogs.
-  HTMLDialogElement.prototype.showModal = function showModal() {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function close() {
-    this.open = false;
-  };
-
   unpaid = [bill];
   dashboardApi.stats.mockResolvedValue({
     data: { invoices: { sales: { stats: { totalRevenue: "1000.00", pendingAmount: "13114.00" } } } },

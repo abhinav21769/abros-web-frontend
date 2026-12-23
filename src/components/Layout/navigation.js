@@ -41,6 +41,9 @@ const UNLISTED = [{ title: "Reports", items: [{ label: "Stock ledger", path: "/l
 export const navTarget = (item) =>
   item.type === "purchase" ? `${item.path}?type=purchase` : item.path;
 
+/** Whether an address is the page a bill is written on, which fills the window. */
+export const isInvoiceForm = (pathname) => /^\/invoices\/(new|[^/]+\/edit)(\/|$)/.test(pathname);
+
 function isActive(item, { pathname, search }) {
   if (item.path === "/") return pathname === "/";
   if (pathname !== item.path && !pathname.startsWith(`${item.path}/`)) return false;

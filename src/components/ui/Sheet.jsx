@@ -4,13 +4,17 @@ import { X } from "lucide-react";
 /**
  * The browser's own dialog: it keeps focus inside, closes on Escape and gives
  * focus back afterwards. `className` picks the shape (side panel, search box).
+ * Focus starts on the element marked `data-autofocus`, else on the first control.
  */
 export function Dialog({ open, onClose, className = "", label, children }) {
   const ref = useRef(null);
 
   useEffect(() => {
     const el = ref.current;
-    if (open && !el.open) el.showModal();
+    if (open && !el.open) {
+      el.showModal();
+      el.querySelector("[data-autofocus]")?.focus();
+    }
     if (!open && el.open) el.close();
   }, [open]);
 

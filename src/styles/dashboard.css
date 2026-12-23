@@ -158,7 +158,7 @@
 
 /* Batches of one medicine on a two-year line */
 .shelf-axis,
-.shelf li {
+.shelf-row {
   display: grid;
   gap: 10px;
 }
@@ -179,7 +179,7 @@
   text-align: right;
 }
 
-.shelf li {
+.shelf-row {
   grid-template-columns: 68px 1fr 78px;
   align-items: center;
   min-height: 34px;

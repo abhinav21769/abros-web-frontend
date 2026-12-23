@@ -1064,18 +1064,6 @@ select option {
     grid-template-columns: 1fr;
   }
 
-  /* Ten desktop columns do not fit a phone: each line item becomes a card
-     with the medicine on top and the numbers two to a row beneath it. */
-  .mobile-page .invoice-single-line-item,
-  .mobile-page .invoice-single-line-item--sale {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-
-  .mobile-page .invoice-single-line-item .input-group-medicine {
-    grid-column: 1 / -1;
-  }
-
   .mobile-page .invoice-item-remove {
     grid-column: 1 / -1;
     width: 100%;
@@ -1084,10 +1072,6 @@ select option {
 
   .mobile-page .invoice-total {
     width: 100%;
-  }
-
-  .mobile-page .medicine-select-row .searchable-select-dropdown {
-    min-width: 0;
   }
 }
 
@@ -1883,107 +1867,6 @@ select option {
   gap: 10px;
 }
 
-.input-group-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  width: 100%;
-}
-
-.invoice-stock-badge {
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 15%, transparent);
-  padding: 1px 6px;
-  border-radius: 4px;
-  white-space: nowrap;
-}
-
-.invoice-stock-badge--empty {
-  color: var(--danger);
-  background: var(--danger-bg);
-}
-
-.invoice-single-line-item {
-  display: grid;
-  grid-template-columns: minmax(170px, 2.2fr) minmax(90px, 1.1fr) minmax(65px, 0.8fr) minmax(55px, 0.7fr) minmax(55px, 0.7fr) minmax(60px, 0.75fr) minmax(75px, 0.9fr) minmax(90px, 1.1fr) 38px;
-  gap: 8px;
-  align-items: flex-end;
-  background: var(--surface-elevated);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
-  transition: border-color 0.15s ease;
-}
-
-.invoice-single-line-item label {
-  white-space: nowrap;
-  font-size: 0.76rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.invoice-single-line-item:hover {
-  border-color: var(--border-strong);
-}
-
-.input-group-medicine { min-width: 150px; }
-.input-group-hsn { width: 100%; }
-.input-group-qty { width: 100%; }
-.input-group-free { width: 100%; }
-.input-group-disc { width: 100%; }
-.input-group-gst { width: 100%; }
-.input-group-ptr { width: 100%; }
-.input-group-rate { width: 100%; }
-
-/* Sale lines carry a read-only PTR column between GST and the billed rate. */
-.invoice-single-line-item--sale {
-  grid-template-columns: minmax(150px, 2fr) minmax(85px, 1fr) minmax(60px, 0.75fr) minmax(52px, 0.65fr) minmax(52px, 0.65fr) minmax(56px, 0.7fr) minmax(70px, 0.85fr) minmax(78px, 0.95fr) minmax(85px, 1.05fr) 38px;
-}
-
-/* On a sale the rate is a read-only reference; PTR is the billed price. */
-.invoice-single-line-item--sale .input-group-rate input {
-  background: var(--surface);
-  color: var(--text-muted);
-  cursor: default;
-}
-
-.medicine-select-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.medicine-select-row select,
-.medicine-select-row .searchable-select-wrap {
-  flex: 1;
-  min-width: 0;
-}
-
-/* The medicine column is the narrowest place this dropdown is used; let it
-   spill past the trigger so names and the search box stay readable. */
-.medicine-select-row .searchable-select-dropdown {
-  min-width: 320px;
-}
-
-.medicine-add-btn {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.invoice-stock-hint {
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--primary);
-  margin-top: 4px;
-}
-
-.invoice-stock-hint--empty {
-  color: var(--danger);
-}
-
 .invoice-item-remove {
   padding: 8px;
   color: var(--danger);
@@ -2068,10 +1951,6 @@ select option {
   .pagination {
     flex-direction: column;
     align-items: center;
-  }
-
-  .invoice-single-line-item {
-    grid-template-columns: repeat(2, 1fr);
   }
 
   .invoice-total {
@@ -2285,180 +2164,6 @@ select option {
   background: color-mix(in srgb, var(--primary) 9%, transparent);
   color: var(--primary);
   font-weight: 700;
-}
-
-/* Searchable Select Component */
-.searchable-select-wrap {
-  position: relative;
-  width: 100%;
-}
-
-.searchable-select-trigger {
-  width: 100%;
-  padding: 10px 14px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background-color: var(--surface-elevated);
-  color: var(--text-main);
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  text-align: left;
-  font-family: inherit;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Medicine lines are narrow, so a long name ellipsises instead of stretching
-   the column or wrapping the row. */
-.searchable-select-trigger > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.searchable-select-trigger.has-error {
-  border-color: var(--danger) !important;
-}
-
-.searchable-select-trigger:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.searchable-select-trigger:hover {
-  border-color: var(--primary);
-}
-
-.searchable-select-trigger:focus {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 25%, transparent);
-}
-
-.searchable-select-icon {
-  color: var(--primary);
-  flex-shrink: 0;
-  margin-left: 8px;
-}
-
-.searchable-select-dropdown {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  z-index: 1050;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.searchable-select-search-box {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-}
-
-.searchable-select-search-icon {
-  position: absolute;
-  left: 12px;
-  color: var(--text-muted);
-  pointer-events: none;
-  z-index: 2;
-}
-
-.searchable-select-search-box input.searchable-select-input {
-  width: 100%;
-  padding: 9px 32px 9px 38px !important;
-  font-size: 0.825rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-strong, var(--border));
-  background: var(--surface-elevated) !important;
-  color: var(--text-main);
-  outline: none;
-  font-family: inherit;
-  box-shadow: none;
-  background-image: none !important;
-}
-
-.searchable-select-search-box input.searchable-select-input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent);
-}
-
-.searchable-select-clear {
-  position: absolute;
-  right: 8px;
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px;
-}
-
-.searchable-select-options {
-  max-height: 200px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.searchable-select-option {
-  width: 100%;
-  text-align: left;
-  padding: 8px 12px;
-  border: none;
-  background: transparent;
-  color: var(--text-main);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-size: 0.85rem;
-  font-family: inherit;
-  transition: background-color 0.15s ease;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.searchable-select-option:hover,
-.searchable-select-option.is-selected {
-  background-color: var(--surface-elevated);
-  color: var(--primary);
-}
-
-/* The row Enter will pick - the top match until the arrow keys move it. */
-.searchable-select-option.is-active {
-  background-color: var(--surface-elevated);
-  color: var(--primary);
-  box-shadow: inset 2px 0 0 var(--primary);
-}
-
-.searchable-select-option-main {
-  font-weight: 600;
-}
-
-.searchable-select-option-sub {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-.searchable-select-no-results {
-  padding: 12px;
-  font-size: 0.825rem;
-  color: var(--text-muted);
-  text-align: center;
 }
 
 /* Sales report sub-navigation */
