@@ -61,21 +61,23 @@ export function buildFinancialYearOptions(date = new Date(), count = 6) {
   });
 }
 
-export function formatCurrency(value) {
-  return new Intl.NumberFormat("en-IN", {
+// Building a formatter is slow, and long lists show hundreds of amounts.
+const rupees = (digits) =>
+  new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(Number(value) || 0);
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+const wholeRupees = rupees(0);
+const exactRupees = rupees(2);
+
+export function formatCurrency(value) {
+  return wholeRupees.format(Number(value) || 0);
 }
 
 export function formatCurrencyExact(value) {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(Number(value) || 0);
+  return exactRupees.format(Number(value) || 0);
 }
 
 // Query params for gstApi.quarterlySummary, per period type.

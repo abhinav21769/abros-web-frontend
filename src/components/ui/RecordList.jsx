@@ -10,6 +10,7 @@ const count = (value) => value.toLocaleString("en-IN");
  * chosen record beside the list, or over it when there is no room beside.
  *
  * - `views`: the filters. One with `known: false` cannot be counted yet.
+ * - `actions`: what goes beside the title, instead of the button that adds a record.
  * - `total` and `axis` sit above the rows, on the same columns.
  * - `question`: a dialog that belongs to the open record, with `onAnswer` to close it.
  */
@@ -17,6 +18,7 @@ export default function RecordList({
   list,
   className,
   title,
+  actions,
   noun,
   searchLabel,
   searchHint,
@@ -80,10 +82,12 @@ export default function RecordList({
       <div className="ledger-main">
         <div className="ledger-head">
           <h1>{title}</h1>
-          <button type="button" className="btn btn-secondary" onClick={list.openNew}>
-            <Plus size={16} aria-hidden="true" />{" "}
-            {phone ? noun[0].toUpperCase() + noun.slice(1) : `Add ${noun}`}
-          </button>
+          {actions || (
+            <button type="button" className="btn btn-secondary" onClick={list.openNew}>
+              <Plus size={16} aria-hidden="true" />{" "}
+              {phone ? noun[0].toUpperCase() + noun.slice(1) : `Add ${noun}`}
+            </button>
+          )}
         </div>
 
         {total}

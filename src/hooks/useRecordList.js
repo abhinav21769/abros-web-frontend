@@ -7,6 +7,7 @@ import useFormRoute from "./useFormRoute";
 import useMediaQuery from "./useMediaQuery";
 
 const NO_FILTERS = { view: "", search: "" };
+const noForms = () => null;
 
 /**
  * A page of records that are all loaded: which of them the list shows, which one
@@ -18,8 +19,20 @@ const NO_FILTERS = { view: "", search: "" };
  * - `readForm(segments)`: which form the rest of the address asks for, as an
  *   object with the `id` of its record unless that is a new one.
  * - `whyGone(form, row)`: what to say when that form's address leads nowhere.
+ * - `also`: what the page itself wants to find again after `remember`. Back
+ *   gives it to the page as `state.list.also` of its location.
  */
-export default function useRecordList({ base, type, all, ready, sorts, matches, readForm, whyGone }) {
+export default function useRecordList({
+  base,
+  type,
+  all,
+  ready,
+  sorts,
+  matches,
+  readForm = noForms,
+  whyGone,
+  also,
+}) {
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -166,7 +179,10 @@ export default function useRecordList({ base, type, all, ready, sorts, matches, 
         { pathname: location.pathname, search: location.search },
         {
           replace: true,
-          state: { ...location.state, list: { filters, sort, page: shownPage, limit, chosen: shown?.id } },
+          state: {
+            ...location.state,
+            list: { filters, sort, page: shownPage, limit, chosen: shown?.id, also },
+          },
         },
       ),
   };

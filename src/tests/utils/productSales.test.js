@@ -2,17 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   MONTH_COLUMNS,
   QUARTER_COLUMNS,
-  activeColumns,
   buildProductSalesCsv,
   cellFigures,
   columnTotals,
-  filterProducts,
+  exportColumns,
   grandTotals,
-  largestCell,
-  periodSeries,
-  revenueShare,
   rowTotals,
-  sortProducts,
 } from "../../utils/productSales";
 
 const quarter = (quantity = 0, revenue = 0, free = 0) => ({ quantity, free, revenue });
@@ -51,11 +46,12 @@ describe("columns", () => {
     expect(MONTH_COLUMNS[11]).toMatchObject({ short: "Mar", monthNumber: 3, index: 11 });
   });
 
-  it("narrows to one column and falls back for unknown keys", () => {
-    expect(activeColumns("quarterly")).toHaveLength(4);
-    expect(activeColumns("quarterly", "q2").map((c) => c.key)).toEqual(["q2"]);
-    expect(activeColumns("monthly", "m11").map((c) => c.short)).toEqual(["Nov"]);
-    expect(activeColumns("monthly", "bogus")).toHaveLength(12);
+  it("keeps the months or the whole quarters that were picked", () => {
+    expect(exportColumns("quarterly")).toHaveLength(4);
+    expect(exportColumns("monthly")).toHaveLength(12);
+    expect(exportColumns("quarterly", [3, 4, 5]).map((c) => c.key)).toEqual(["q2"]);
+    expect(exportColumns("monthly", [3, 4, 5]).map((c) => c.short)).toEqual(["Jul", "Aug", "Sep"]);
+    expect(exportColumns("monthly", [7]).map((c) => c.short)).toEqual(["Nov"]);
   });
 });
 
@@ -79,52 +75,6 @@ describe("figures", () => {
     expect(totals[0]).toEqual({ units: 72, revenue: 11500 });
     expect(grandTotals(products)).toEqual({ units: 81, revenue: 12000 });
   });
-
-  it("finds the largest cell for the metric shown", () => {
-    expect(largestCell(products, "quarterly", QUARTER_COLUMNS, "revenue")).toBe(8000);
-    expect(largestCell(products, "quarterly", QUARTER_COLUMNS, "quantity")).toBe(40);
-  });
-});
-
-describe("filterProducts", () => {
-  it("matches product or customer names, case-insensitively", () => {
-    expect(filterProducts(products, "amox")).toHaveLength(1);
-    expect(filterProducts(products, "SHARMA").map((p) => p.id)).toEqual(["p1"]);
-    expect(filterProducts(products, "  ")).toHaveLength(3);
-    expect(filterProducts(products, "zzz")).toEqual([]);
-  });
-});
-
-describe("sortProducts", () => {
-  it("sorts by revenue descending by default without mutating the input", () => {
-    expect(sortProducts(products).map((p) => p.id)).toEqual(["p2", "p3", "p1"]);
-    expect(products[0].id).toBe("p1");
-  });
-
-  it("sorts by units and by name in either direction", () => {
-    expect(sortProducts(products, "units", "asc").map((p) => p.id)).toEqual(["p1", "p3", "p2"]);
-    expect(sortProducts(products, "name", "asc").map((p) => p.id)).toEqual(["p2", "p3", "p1"]);
-  });
-
-  it("returns a copy for an unknown key", () => {
-    expect(sortProducts(products, "nope").map((p) => p.id)).toEqual(["p1", "p2", "p3"]);
-  });
-});
-
-describe("revenueShare and periodSeries", () => {
-  it("computes a share without dividing by zero", () => {
-    expect(revenueShare(8000, 12000)).toBe(66.7);
-    expect(revenueShare(5, 0)).toBe(0);
-  });
-
-  it("builds one bar per period from the grand totals", () => {
-    const report = { quarterlyGrandTotals: [quarter(10, 100, 1), quarter(), quarter(5, 50)] };
-    const series = periodSeries("quarterly", report);
-    expect(series).toHaveLength(4);
-    expect(series[0]).toMatchObject({ units: 11, revenue: 100 });
-    expect(series[3]).toMatchObject({ units: 0, revenue: 0 });
-    expect(periodSeries("monthly", {})).toHaveLength(12);
-  });
 });
 
 describe("buildProductSalesCsv", () => {
@@ -137,8 +87,13 @@ describe("buildProductSalesCsv", () => {
     expect(rows[3].slice(-2)).toEqual([81, 12000]);
   });
 
+  it("gives a medicine nobody bought a row of zeros", () => {
+    const { rows } = buildProductSalesCsv([{ medicineName: "Zinc" }], "quarterly", QUARTER_COLUMNS);
+    expect(rows[0]).toEqual(["Zinc", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
   it("exports only the shown columns", () => {
-    const columns = activeColumns("quarterly", "q1");
+    const columns = exportColumns("quarterly", [0, 1, 2]);
     const { headers } = buildProductSalesCsv(products, "quarterly", columns);
     expect(headers).toEqual([
       "Product Name",
