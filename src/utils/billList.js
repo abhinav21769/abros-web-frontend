@@ -20,10 +20,9 @@ export const sumTotals = (bills) =>
 /** Whole days since the bill's date, in IST. Bills carry no due date. */
 export const billAge = (bill, now) => Math.max(0, -(daysUntil(bill.invoiceDate, now) ?? 0));
 
-export const ageBandOf = (bill, now) => {
-  const age = billAge(bill, now);
-  return AGE_BANDS.find((band) => age <= band.max).id;
-};
+export const ageBand = (age) => AGE_BANDS.find((band) => age <= band.max).id;
+
+export const ageBandOf = (bill, now) => ageBand(billAge(bill, now));
 
 /** The unpaid bills added up by age. `share` is out of the largest band. */
 export function sumByAge(unpaid, now) {

@@ -171,7 +171,10 @@ export default function InvoiceEditor({
 
   useEffect(() => {
     // On a phone this would throw the keyboard over a page nobody has read yet.
-    if (!editing && !isCompact) focusIn(isPurchase ? "[name=supplier]" : ".picker-customer input");
+    if (editing || isCompact) return;
+    if (isPurchase) focusIn("[name=supplier]");
+    else if (initialForm.customer) focusMedicine(0);
+    else focusIn(".picker-customer input");
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- only when the page opens
 
   // The dialog takes the cursor with it when it closes; carry on where it was opened.

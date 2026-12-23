@@ -8,6 +8,7 @@ import "./styles/invoice.css";
 import "./styles/bills.css";
 import "./styles/records.css";
 import "./styles/stock.css";
+import "./styles/customers.css";
 
 // M-4 FIX: Explicit init call rather than side-effect import
 initLogger();

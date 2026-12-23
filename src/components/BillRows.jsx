@@ -3,10 +3,10 @@ import { billParty, billPath } from "../utils/dashboardData";
 import { formatRecentDate } from "../utils/dashboardMetrics";
 import { formatCurrency } from "../utils/gstReport";
 
-export function BillLink({ bill, className, children }) {
+export function BillLink({ bill, className, onClick, children }) {
   // `fromList` makes closing the bill come back here instead of to the bills page.
   return (
-    <Link to={billPath(bill)} state={{ fromList: true }} className={className}>
+    <Link to={billPath(bill)} state={{ fromList: true }} className={className} onClick={onClick}>
       {children}
     </Link>
   );

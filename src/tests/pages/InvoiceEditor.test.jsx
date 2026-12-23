@@ -84,6 +84,22 @@ describe("writing a bill", () => {
     expect(form.header("invoiceNumber")).toHaveValue("AH-2026-001");
   });
 
+  it("starts on the first medicine when it was started from a customer", async () => {
+    const user = await open({ pathname: "/invoices/new", state: { customer: "c1" } }, "sale");
+    expect(form.customer()).toHaveValue("CITY CARE");
+    await waitFor(() => expect(form.medicine(0)).toHaveFocus());
+    // Nothing was typed yet, so there is nothing to ask about.
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(leaveQuestion()).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Invoices" })).toBeInTheDocument();
+  });
+
+  it("starts empty when that customer has been deleted since", async () => {
+    await open({ pathname: "/invoices/new", state: { customer: "gone" } }, "sale");
+    expect(form.customer()).toHaveValue("");
+    await waitFor(() => expect(form.customer()).toHaveFocus());
+  });
+
   it("takes the number series from the address", async () => {
     await open("/invoices/new?type=purchase", "purchase");
     await waitFor(() => expect(form.header("supplier")).toHaveFocus());

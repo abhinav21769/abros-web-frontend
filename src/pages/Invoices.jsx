@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import BillList from "../components/bills/BillList";
 import LottieLoader from "../components/ui/LottieLoader";
 import InvoicePreviewModal from "../components/InvoicePreviewModal";
@@ -13,6 +13,7 @@ export default function Invoices() {
   const toast = useToast();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { state } = useLocation();
   const invoiceType = searchParams.get("type") === "purchase" ? "purchase" : "sale";
   // Bumped when a bill is saved, so the list loads again.
   const [version, setVersion] = useState(0);
@@ -37,7 +38,13 @@ export default function Invoices() {
       editing,
       customers,
       medicines,
-      initialForm: editing ? formFromInvoice(editing) : newInvoiceForm(number.data.invoiceNumber),
+      initialForm: editing
+        ? formFromInvoice(editing)
+        : newInvoiceForm(
+            number.data.invoiceNumber,
+            // Started from a customer's page, unless they were deleted since.
+            customers.some(({ _id }) => _id === state?.customer) ? state.customer : "",
+          ),
     };
   };
 

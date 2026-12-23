@@ -22,10 +22,10 @@ export function newLine() {
   };
 }
 
-export function newInvoiceForm(invoiceNumber) {
+export function newInvoiceForm(invoiceNumber, customer = "") {
   return {
     invoiceNumber,
-    customer: "",
+    customer,
     supplier: "",
     supplierAddress: "",
     supplierContact: "",
