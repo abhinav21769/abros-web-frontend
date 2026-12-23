@@ -33,12 +33,6 @@ export function getCalendarParts(value, timeZone = IST) {
   };
 }
 
-export function getInvoiceMonthNumber(value) {
-  const parts = getCalendarParts(value);
-  if (!parts) return null;
-  return Number(parts.month);
-}
-
 export function getTodayDateInputValue() {
   return toDateInputValue(new Date());
 }

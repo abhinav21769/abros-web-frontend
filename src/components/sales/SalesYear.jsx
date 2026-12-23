@@ -10,9 +10,10 @@ const isOn = (period, months) => Boolean(period) && months.every(({ index }) => 
  * The financial year every row shares: a bar for each month, and each quarter's
  * total above its three. The tallest month fills the height, so a row shows when
  * something sells and not how much. With `onPick` the months and quarters are
- * buttons; without it the whole year is only a drawing.
+ * buttons that pick a period, or undo it when it is the `picked` one already;
+ * without it the whole year is only a drawing.
  */
-function Year({ year, values, measure, period, onPick }) {
+export function Year({ year, values, measure = "value", picked, period, onPick }) {
   const most = Math.max(...values);
   const Part = onPick ? "button" : "span";
 
@@ -22,7 +23,8 @@ function Year({ year, values, measure, period, onPick }) {
       "aria-label": `${title}, ${show(measure, value)}`,
       "aria-pressed": isOn(period, months),
       disabled: value === 0 && !isOn(period, months),
-      onClick: () => onPick(months, title),
+      onClick: () =>
+        onPick(title === picked?.title ? null : { title, months: months.map(({ index }) => index) }),
     };
 
   return (
@@ -106,10 +108,9 @@ export function SalesTotal({ rows, label, noun, year, measure = "value", picked,
         year={year}
         values={values}
         measure={measure}
+        picked={picked}
         period={period}
-        onPick={(months, title) =>
-          onPick(title === picked?.title ? null : { title, months: months.map(({ index }) => index) })
-        }
+        onPick={onPick}
       />
       {beside ? (
         <div className="lines-notes">{beside}</div>

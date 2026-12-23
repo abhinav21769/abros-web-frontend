@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Plus, Search } from "lucide-react";
 import useMediaQuery, { PHONE_QUERY } from "../../hooks/useMediaQuery";
 import Pagination from "./Pagination";
@@ -9,9 +10,12 @@ const count = (value) => value.toLocaleString("en-IN");
  * The page `useRecordList` runs: a total, filters, one row per record, and the
  * chosen record beside the list, or over it when there is no room beside.
  *
- * - `views`: the filters. One with `known: false` cannot be counted yet.
+ * - `views`: the filters. One with `known: false` cannot be counted yet, and one
+ *   with `counted: false` is counted elsewhere on the page.
  * - `actions`: what goes beside the title, instead of the button that adds a record.
  * - `total` and `axis` sit above the rows, on the same columns.
+ * - `empty`: what to say when there are no records at all.
+ * - `renderHeading(row, above)`: an `li` between a row and the one above it, or null.
  * - `question`: a dialog that belongs to the open record, with `onAnswer` to close it.
  */
 export default function RecordList({
@@ -28,6 +32,8 @@ export default function RecordList({
   onRetry,
   total,
   axis,
+  empty = `No ${noun}s yet.`,
+  renderHeading,
   renderRow,
   renderPanel,
   renderForm,
@@ -98,7 +104,7 @@ export default function RecordList({
         <div className="ledger-top">
           <div className="ledger-bar">
             <div className="dash-filter" role="group" aria-label="Show">
-              {views.map(({ id, label, hint, known = true }) => {
+              {views.map(({ id, label, hint, known = true, counted = true }) => {
                 const size = id ? all.filter((row) => row.is[id]).length : all.length;
                 return (
                   <button
@@ -109,7 +115,7 @@ export default function RecordList({
                     disabled={(size === 0 || !known) && filters.view !== id}
                     onClick={() => list.change({ view: id })}
                   >
-                    {label} {ready && known && count(size)}
+                    {label} {ready && known && counted && count(size)}
                   </button>
                 );
               })}
@@ -143,7 +149,7 @@ export default function RecordList({
           failed
         ) : rows.length === 0 ? (
           <div className="ledger-note">
-            <p className="muted">{all.length === 0 ? `No ${nouns} yet.` : `No ${nouns} match.`}</p>
+            <p className="muted">{all.length === 0 ? empty : `No ${nouns} match.`}</p>
             {all.length > 0 && (
               <button type="button" className="text-btn" onClick={list.showAll}>
                 Show all {nouns}
@@ -153,18 +159,21 @@ export default function RecordList({
         ) : (
           <>
             <ul className="lines-rows" ref={rowsRef} onKeyDown={list.onRowKeys}>
-              {rows.map((row) => (
-                <li key={row.id}>
-                  <button
-                    type="button"
-                    className="ledger-row lines-row"
-                    aria-current={shown?.id === row.id || undefined}
-                    tabIndex={beside && tabStop !== row.id ? -1 : undefined}
-                    onClick={() => list.open(row.id)}
-                  >
-                    {renderRow(row)}
-                  </button>
-                </li>
+              {rows.map((row, index) => (
+                <Fragment key={row.id}>
+                  {renderHeading?.(row, rows[index - 1])}
+                  <li>
+                    <button
+                      type="button"
+                      className="ledger-row lines-row"
+                      aria-current={shown?.id === row.id || undefined}
+                      tabIndex={beside && tabStop !== row.id ? -1 : undefined}
+                      onClick={() => list.open(row.id)}
+                    >
+                      {renderRow(row)}
+                    </button>
+                  </li>
+                </Fragment>
               ))}
             </ul>
             <Pagination
