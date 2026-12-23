@@ -326,3 +326,57 @@ describe("editing a bill", () => {
     );
   });
 });
+
+describe("editing a purchase", () => {
+  const bill = {
+    _id: "p1",
+    invoiceNumber: "PO-2026-003",
+    invoiceType: "purchase",
+    supplier: "EXAMPLE PHARMA",
+    supplierAddress: "4 Sample Road",
+    supplierContact: "9800000099",
+    status: "pending",
+    paymentType: "credit",
+    invoiceDate: "2026-04-10T00:00:00+05:30",
+    items: [
+      {
+        _id: "l1",
+        // The medicine's own rate is another batch's.
+        medicine: { _id: "m1", batchNumber: "P-LATE", rate: 10 },
+        medicineName: "PARACETAMOL 650",
+        batchNumber: "P-NEW",
+        expiryDate: inDays(500),
+        mrp: 24,
+        hsn: "300490",
+        gstRate: 12,
+        discount: 0,
+        quantity: 10,
+        free: 0,
+        rate: 12.5,
+      },
+    ],
+  };
+
+  it("keeps the price on the bill, not the medicine's", async () => {
+    const user = userEvent.setup();
+    invoicesApi.get.mockResolvedValue({ data: bill });
+    open("/invoices/p1/edit?type=purchase");
+    await form.ready("edit");
+    expect(form.field(0, "rate")).toHaveValue(12.5);
+    await form.save(user);
+
+    await waitFor(() => expect(invoicesApi.update).toHaveBeenCalledTimes(1));
+    expect(sent(invoicesApi.update).items).toEqual([
+      expect.objectContaining({ batchNumber: "P-NEW", quantity: 10, rate: 12.5 }),
+    ]);
+  });
+
+  it("keeps it when the medicine has since been deleted", async () => {
+    invoicesApi.get.mockResolvedValue({
+      data: { ...bill, items: [{ ...bill.items[0], medicine: null }] },
+    });
+    open("/invoices/p1/edit?type=purchase");
+    await form.ready("edit");
+    expect(form.field(0, "rate")).toHaveValue(12.5);
+  });
+});
