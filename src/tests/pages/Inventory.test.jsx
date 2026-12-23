@@ -73,11 +73,11 @@ const open = async (path = "/inventory", before = []) => {
       </ToastProvider>
     </MemoryRouter>,
   );
-  await waitFor(() => expect(screen.queryByText("Loading your stock…")).toBeNull());
+  await waitFor(() => expect(screen.queryByText("Loading medicines…")).toBeNull());
   return user;
 };
 
-const rows = () => [...document.querySelectorAll(".stock-row")];
+const rows = () => [...document.querySelectorAll(".lines-row")];
 const names = () => rows().map((row) => row.querySelector("b").textContent);
 const panel = (name) => within(screen.getByRole("article", { name }));
 const press = (user, name) => user.click(screen.getByRole("button", { name }));
@@ -122,7 +122,7 @@ describe("the list", () => {
   it("shows what can be sold, and says what has expired, run low or run out", async () => {
     await open();
     expect(names()).toEqual(["AMOXICILLIN", "BUDESONIDE", "CETIRIZINE"]);
-    expect(rows().map((row) => row.querySelector(".stock-units").textContent)).toEqual([
+    expect(rows().map((row) => row.querySelector(".lines-figure").textContent)).toEqual([
       "35012 expired",
       "0Out of stock",
       "80Low",
@@ -156,7 +156,7 @@ describe("the list", () => {
     server = Array.from({ length: 23 }, (_, i) => medicine(`x${i}`, `MED ${i}`, [batch(`X${i}`, 400, 10)]));
     const user = await open();
     expect(rows()).toHaveLength(20);
-    const start = document.querySelector(".stock-top").previousElementSibling;
+    const start = document.querySelector(".ledger-top").previousElementSibling;
     start.getBoundingClientRect = () => ({ top: -600 });
     await press(user, /next/i);
     expect(names()).toEqual(["MED 20", "MED 21", "MED 22"]);
@@ -167,7 +167,7 @@ describe("the list", () => {
     medicinesApi.listAll.mockRejectedValueOnce(new Error("Unable to load medicines."));
     const user = await open();
     expect(screen.getByRole("alert")).toHaveTextContent("Unable to load medicines.");
-    expect(screen.queryByText("This medicine is no longer in your inventory.")).toBeNull();
+    expect(screen.queryByText("This medicine is no longer in the list.")).toBeNull();
     await press(user, "Try again");
     await waitFor(() => expect(names()).toHaveLength(3));
   });

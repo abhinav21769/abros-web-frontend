@@ -1,24 +1,21 @@
 /* Inventory: every medicine, and its batches on one shared line of expiry dates. */
 
-/* One grid for the total, the axis and every row, so all batches share one line. */
 .stock {
   --cols: minmax(0, 1fr) minmax(0, 330px) 84px 78px;
+  --cols-wide: minmax(0, 1fr) minmax(0, 560px) 90px 84px 84px;
+  --cols-narrow: minmax(0, 1fr) minmax(0, 300px) 74px;
   --near-wash: color-mix(in srgb, var(--chart-near) 13%, transparent);
+  --key: var(--chart-near);
 }
 
-.stock-total,
-.stock-axis,
-.stock .stock-row {
-  display: grid;
-  grid-template-columns: var(--cols);
-  gap: 0 16px;
+.stock dt.is-expired {
+  --key: var(--chart-expired);
 }
 
 /* The line */
 .line {
   display: grid;
   grid-template-columns: 50px minmax(0, 1fr);
-  align-self: stretch;
 }
 
 .line-past,
@@ -35,6 +32,13 @@
   position: absolute;
   inset: 0 auto 0 0;
   background: var(--near-wash);
+}
+
+.line-year {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--border);
 }
 
 .line i {
@@ -59,205 +63,32 @@
   background: var(--chart-expired);
 }
 
-/* All of the stock shown */
-.stock-total {
-  align-items: end;
-  margin-top: 16px;
-  padding-bottom: 18px;
-}
-
-.stock-total .line {
-  height: 84px;
-  border-bottom: 1px solid var(--border-strong);
-}
-
-.stock-total .line i {
+.lines-total .line i {
   width: 7px;
   margin-left: -3.5px;
   box-shadow: none;
 }
 
-.stock-total .muted {
-  max-width: 230px;
-  margin-top: 2px;
-}
-
-.stock-total,
-.stock-wait {
-  min-height: 118px;
-}
-
-.stock-total-notes {
-  grid-column: span 2;
-  align-self: end;
-  justify-self: end;
-  display: grid;
-  width: max-content;
-  gap: 8px;
-  text-align: right;
-}
-
-.stock-total-notes dt {
-  color: var(--text-muted);
-  font-size: 0.8125rem;
-  white-space: nowrap;
-}
-
-.stock-total-notes dd {
-  font-weight: 600;
-}
-
-.stock-total-notes dt::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 6px;
-  border-radius: 2px;
-  background: var(--chart-near);
-}
-
-.stock-total-notes .is-expired::before {
-  background: var(--chart-expired);
-}
-
-/* Filters and axis */
-.stock-top {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-}
-
-.stock-top .ledger-bar {
-  position: static;
-}
-
-.stock-axis {
-  height: 30px;
-  align-items: center;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-muted);
-  font-size: 0.8125rem;
-}
-
-.stock-axis > span:nth-child(n + 3) {
-  text-align: right;
-}
-
-.stock-axis .line-past,
-.stock-axis .line-ahead {
+.lines-axis .line-past,
+.lines-axis .line-ahead {
   display: flex;
   align-items: center;
   border: 0;
 }
 
-.stock-axis small {
-  position: absolute;
-  font-size: 0.8125rem;
-  white-space: nowrap;
-}
-
-.stock-axis small.is-mark {
+.lines-axis small.is-mark {
   transform: translateX(-50%);
 }
 
-.line-year {
-  position: absolute;
-  inset-block: 0;
-  width: 1px;
-  background: var(--border);
-}
-
-/* Rows */
-.stock-rows {
-  list-style: none;
-}
-
-.stock-rows li {
-  border-bottom: 1px solid var(--border);
-}
-
-.stock .stock-row {
-  align-items: center;
-  height: 50px;
-  min-height: 0;
-  padding: 0;
-}
-
-.stock-name,
-.stock-units {
-  min-width: 0;
-}
-
-.stock-row b {
-  display: block;
-  line-height: 1.3;
-}
-
-.stock-row small {
-  display: block;
-  overflow: hidden;
-  color: var(--text-muted);
-  font-size: 0.8125rem;
-  line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.stock-units,
-.stock-price {
-  text-align: right;
-}
-
-.stock-price {
-  color: var(--text-muted);
-}
-
-.stock-row small.is-expired {
+.lines-row small.is-expired {
   color: var(--danger);
 }
 
-.stock-row small.is-low {
+.lines-row small.is-low {
   color: var(--warning);
 }
 
-.stock-row .line i {
-  max-height: calc(100% - 7px);
-}
-
-.stock-price + .stock-price,
-.stock-axis > span:nth-child(5) {
-  display: none;
-}
-
 /* The chosen medicine */
-.stock-sellable {
-  justify-content: flex-start;
-  gap: 0 10px;
-}
-
-.stock-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 14px 0 22px;
-}
-
-.stock-actions .btn {
-  justify-content: center;
-  height: 42px;
-}
-
-.stock-batches + h3,
-.stock-actions + h3,
-.stock-moves + h3,
-.stock-form h3 {
-  margin: 20px 0 2px;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
 .stock-batches,
 .stock-moves {
   list-style: none;
@@ -337,161 +168,9 @@
   margin-top: 16px;
 }
 
-/* The forms */
-.stock-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 12px;
-  margin: 20px 0;
-}
-
-.stock-fields .is-wide {
-  grid-column: 1 / -1;
-}
-
-.stock-form .field input,
-.stock-form .field select,
-.stock-form .field textarea {
-  min-width: 0;
-  min-height: 42px;
-  font-size: 1rem;
-}
-
-.stock-form .field textarea {
-  padding-block: 9px;
-}
-
-.stock-form input[type="number"] {
-  appearance: textfield;
-}
-
-.stock-form [aria-invalid="true"] {
-  border-color: var(--danger) !important;
-  background-color: var(--danger-bg) !important;
-}
-
-.stock-form header .icon-btn,
-.record > header .icon-btn {
-  margin-left: -8px;
-}
-
-.stock-form .stock-actions {
-  margin-top: 20px;
-}
-
-/* A title on its own lines up with the arrow. */
-.stock-form header:not(:has(p)) {
-  align-items: center;
-}
-
-.stock-hint {
-  font-size: 0.8125rem;
-}
-
 @container ledger (min-width: 960px) {
-  .stock-total,
-  .stock-axis,
-  .stock .stock-row {
-    --cols: minmax(0, 1fr) minmax(0, 560px) 90px 84px 84px;
-    gap: 0 22px;
-  }
-
-  .stock-price + .stock-price,
-  .stock-axis > span:nth-child(5) {
-    display: block;
-  }
-
-  .stock-total-notes {
-    grid-column: span 3;
-  }
-
-  .line i {
+  .lines-row .line i {
     width: 10px;
     margin-left: -5px;
-  }
-}
-
-@container ledger (max-width: 719px) {
-  .stock-total,
-  .stock-axis,
-  .stock .stock-row {
-    --cols: minmax(0, 1fr) minmax(0, 300px) 74px;
-  }
-
-  .stock-price,
-  .stock-axis > span:nth-child(4) {
-    display: none;
-  }
-
-  .stock-total-notes {
-    grid-column: span 1;
-  }
-}
-
-@container ledger (max-width: 559px) {
-  .stock-total {
-    --cols: minmax(0, 1fr) auto;
-    row-gap: 14px;
-    padding-bottom: 10px;
-  }
-
-  .stock-total .line {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    height: 72px;
-  }
-
-  .stock-axis {
-    --cols: minmax(0, 1fr);
-  }
-
-  .stock-axis > span:not(.line) {
-    display: none;
-  }
-
-  .stock .stock-row {
-    --cols: minmax(0, 1fr) auto;
-    height: auto;
-    padding: 9px 0 0;
-  }
-
-  .stock-row .line {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    height: 26px;
-    margin-top: 5px;
-  }
-
-  .stock-row .line i {
-    max-height: 100%;
-  }
-}
-
-/* Touch */
-@media (max-width: 1023px) {
-  .stock .ledger-head .btn,
-  .stock-actions .btn {
-    min-height: 44px;
-  }
-
-  .record .icon-btn {
-    width: 44px;
-    height: 44px;
-  }
-
-  .stock-form .field input,
-  .stock-form .field select,
-  .stock-form .field textarea {
-    min-height: 44px;
-  }
-}
-
-@media (max-width: 767px) {
-  .stock .ledger-bar .dash-filter {
-    gap: 0 10px;
-  }
-
-  .stock-actions .btn {
-    height: 48px;
   }
 }

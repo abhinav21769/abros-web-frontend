@@ -116,12 +116,12 @@ export default function StockPanel({ row, onAddBatch, onEdit, onEditBatch, onDel
         </div>
       </header>
 
-      <div className="record-total stock-sellable">
+      <div className="record-total is-beside">
         <p className="figure">{count(sellable)}</p>
         <p className="muted">units you can sell</p>
       </div>
 
-      <div className="stock-actions">
+      <div className="record-actions">
         <button type="button" className="btn btn-primary" onClick={onAddBatch}>
           <Plus size={16} aria-hidden="true" /> Add a batch
         </button>

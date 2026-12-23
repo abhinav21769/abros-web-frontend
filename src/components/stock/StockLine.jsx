@@ -11,7 +11,7 @@ import { placeOnLine, stockValue, yearMarks } from "../../utils/stockList";
  */
 function Line({ months, past, children }) {
   return (
-    <span className="line" aria-hidden="true">
+    <span className="line lines-plot" aria-hidden="true">
       <span className="line-past">{past}</span>
       <span className="line-ahead">
         <span className="line-near" style={{ width: `${placeOnLine(NEAR_EXPIRY_DAYS, months)}%` }} />
@@ -55,7 +55,7 @@ export function StockTotal({ rows, months }) {
   const height = (amount) => `${(amount / top) * 100}%`;
 
   return (
-    <section className="stock-total" aria-label="Value of this stock">
+    <section className="lines-total" aria-label="Value of this stock">
       <div>
         <p className="figure">{formatCurrency(value.total)}</p>
         <p className="muted">at purchase rate, by month of expiry</p>
@@ -82,7 +82,7 @@ export function StockTotal({ rows, months }) {
             ];
           })}
       </Line>
-      <dl className="stock-total-notes">
+      <dl className="lines-notes">
         {value.near > 0 && (
           <div>
             <dt className="is-near">Within {NEAR_EXPIRY_DAYS} days</dt>
@@ -102,9 +102,9 @@ export function StockTotal({ rows, months }) {
 
 export function StockAxis({ months }) {
   return (
-    <div className="stock-axis" aria-hidden="true">
+    <div className="lines-axis" aria-hidden="true">
       <span>Medicine and its batches</span>
-      <span className="line">
+      <span className="line lines-plot">
         <span className="line-past">Expired</span>
         <span className="line-ahead">
           <small>Today</small>
@@ -118,9 +118,9 @@ export function StockAxis({ months }) {
             ))}
         </span>
       </span>
-      <span>To sell</span>
-      <span>MRP</span>
-      <span>PTR</span>
+      <span className="lines-figure">To sell</span>
+      <span className="lines-figure lines-roomy">MRP</span>
+      <span className="lines-figure lines-wide">PTR</span>
     </div>
   );
 }

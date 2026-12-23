@@ -6,6 +6,7 @@ import "./styles/shell.css";
 import "./styles/dashboard.css";
 import "./styles/invoice.css";
 import "./styles/bills.css";
+import "./styles/records.css";
 import "./styles/stock.css";
 
 // M-4 FIX: Explicit init call rather than side-effect import
