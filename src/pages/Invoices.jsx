@@ -448,7 +448,13 @@ export default function Invoices() {
           quantity: String(i.quantity),
           free: String(i.free ?? 0),
           ptr: String(i.rate),
-          rate: String(i.sourceBatch?.rate ?? i.medicine?.rate ?? ""),
+          // A purchase is billed at this rate, so it keeps the one it was saved
+          // with. On a sale it only shows what the medicine cost.
+          rate: String(
+            item.invoiceType === "purchase"
+              ? i.rate
+              : (i.sourceBatch?.rate ?? i.medicine?.rate ?? ""),
+          ),
         })),
       });
       setFormErrors({});
