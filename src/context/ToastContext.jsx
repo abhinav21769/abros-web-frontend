@@ -2,7 +2,9 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
@@ -20,6 +22,19 @@ let toastId = 0;
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
+
+  const container = useRef(null);
+  const newest = toasts.at(-1)?.id;
+
+  // Side panels are native dialogs, which cover everything else on the page. A
+  // popover shown after one opens sits above it, so each new message re-shows.
+  useEffect(() => {
+    const el = container.current;
+    if (!el?.showPopover) return;
+    el.popover = "manual";
+    if (el.matches(":popover-open")) el.hidePopover();
+    if (newest) el.showPopover();
+  }, [newest]);
 
   const dismiss = useCallback((id) => {
     setToasts((prev) => prev.filter((toast) => toast.id !== id));
@@ -49,7 +64,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={toast}>
       {children}
-      <div className="toast-container" aria-live="polite" aria-atomic="true">
+      <div ref={container} className="toast-container" aria-live="polite" aria-atomic="true">
         {toasts.map((item) => {
           const Icon = ICONS[item.type];
           return (

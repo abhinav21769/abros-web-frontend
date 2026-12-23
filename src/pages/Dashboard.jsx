@@ -1,453 +1,344 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import {
-  AlertTriangle,
-  ArrowUpRight,
-  CheckCircle2,
-  FileText,
-  Hourglass,
-  PlusCircle,
-  ReceiptText,
-  RefreshCw,
-  Truck,
-  Warehouse,
-} from "lucide-react";
-import PageHeader from "../components/ui/PageHeader";
-import LottieLoader from "../components/ui/LottieLoader";
-import { FadeIn } from "../components/ui/fade-in";
-import { dashboardApi } from "../api/client";
-import { useAuth } from "../context/AuthContext";
+import { useEffect, useState } from "react";
+import { Link, useOutletContext } from "react-router-dom";
+import { RefreshCw } from "lucide-react";
+import { dashboardApi, invoicesApi, medicinesApi } from "../api/client";
+import { BillLink } from "../components/BillRows";
+import DashboardPanel from "../components/dashboard/DashboardPanel";
+import MonthChart from "../components/dashboard/MonthChart";
 import { useToast } from "../context/ToastContext";
-import { formatCalendarDate, formatDateTime } from "../utils/dateUtils";
-import { formatCurrency } from "../utils/gstReport";
+import useDetailPanel from "../hooks/useDetailPanel";
 import {
-  buildAlerts,
-  collectionBreakdown,
-  daysUntil,
-  describeExpiry,
-  expiryTone,
-  formatRecentDate,
-  greeting,
-  inventoryHealth,
-} from "../utils/dashboardMetrics";
+  billParty,
+  buildDashboard,
+  financialYearLabel,
+  financialYearOf,
+  NEAR_EXPIRY_DAYS,
+} from "../utils/dashboardData";
+import { formatRecentDate } from "../utils/dashboardMetrics";
+import { formatCurrency } from "../utils/gstReport";
 
-const STATUS_BADGE = {
-  paid: "badge-success",
-  pending: "badge-warning",
-  cancelled: "badge-danger",
-};
+const ATTENTION_SHOWN = 8;
+const NAMES_SHOWN = 5;
+const LATEST_SHOWN = 9;
 
-function StatusBadge({ status, item }) {
-  const isPaid = String(status || "").toLowerCase() === "paid";
-  const paidAt = item?.paidAt || (isPaid ? item?.updatedAt || item?.invoiceDate : null);
-  const paidOn = paidAt ? formatDateTime(paidAt) : "";
-  const hasTooltip = isPaid && paidOn;
+const ATTENTION_KINDS = [
+  { id: "expired", label: "Expired" },
+  { id: "expiring", label: "Expiring" },
+  { id: "out", label: "No stock" },
+  { id: "low", label: "Low" },
+];
 
-  return (
-    <span
-      className={`badge ${STATUS_BADGE[status] || "badge-neutral"}${hasTooltip ? " badge-has-tooltip" : ""}`}
-      title={hasTooltip ? `Paid on: ${paidOn}` : undefined}
-    >
-      {status}
-      {hasTooltip && <span className="badge-tooltip">Paid on: {paidOn}</span>}
-    </span>
-  );
+const STATUS_LABELS = { paid: "Paid", pending: "Pending", cancelled: "Cancelled" };
+
+const units = (n) => `${n.toLocaleString("en-IN")} ${n === 1 ? "unit" : "units"}`;
+
+const heading = (now) =>
+  now.toLocaleDateString("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "Asia/Kolkata",
+  });
+
+async function loadDashboard() {
+  const now = new Date();
+  const [stats, sales, medicines, unpaidSales, unpaidPurchases, latest] = await Promise.all([
+    dashboardApi.stats(NEAR_EXPIRY_DAYS),
+    dashboardApi.productSales({ financialYear: financialYearOf(now) }),
+    medicinesApi.listAll(),
+    invoicesApi.listAll({ invoiceType: "sale", status: "pending" }),
+    invoicesApi.listAll({ invoiceType: "purchase", status: "pending" }),
+    invoicesApi.list({ sortBy: "createdAt", order: "desc", limit: LATEST_SHOWN }),
+  ]);
+
+  return buildDashboard({
+    stats: stats.data,
+    monthlyTotals: sales.data.monthlyGrandTotals,
+    medicines,
+    unpaidSales,
+    unpaidPurchases,
+    latest: latest.data.items,
+    now,
+  });
 }
 
-function Kpi({ label, value, sub, icon: Icon, tone }) {
-  return (
-    <div className={`dash-kpi dash-tone-${tone}`}>
-      <span className="dash-kpi-icon">
-        <Icon size={18} />
-      </span>
-      <span className="dash-kpi-label">{label}</span>
-      <strong className="dash-kpi-value">{value}</strong>
-      <span className="dash-kpi-sub">{sub}</span>
-    </div>
-  );
-}
-
-function PanelHeader({ title, count, to, cta }) {
-  return (
-    <div className="card-header">
-      <h3>
-        {title}
-        {count > 0 && <span className="dash-count">{count}</span>}
-      </h3>
-      <Link to={to} className="btn btn-secondary btn-sm">
-        {cta} <ArrowUpRight size={14} />
-      </Link>
-    </div>
-  );
-}
-
-function InvoiceTable({ rows, partyLabel, partyOf, numberLabel, emptyText, now }) {
-  if (rows.length === 0) return <div className="empty-state">{emptyText}</div>;
+function Attention({ items, onOpen }) {
+  const [kind, setKind] = useState("all");
+  const [all, setAll] = useState(false);
+  const kinds = ATTENTION_KINDS.map((k) => ({
+    ...k,
+    count: items.filter((item) => item.kind === k.id).length,
+  })).filter((k) => k.count > 0);
+  // Acting on the last item of a kind must not leave an empty list behind.
+  const active = kinds.some((k) => k.id === kind) ? kind : "all";
+  const matching = active === "all" ? items : items.filter((item) => item.kind === active);
+  const shown = all ? matching : matching.slice(0, ATTENTION_SHOWN);
 
   return (
-    <div className="table-wrap">
-      <table className="dash-table">
-        <thead>
-          <tr>
-            <th>{numberLabel}</th>
-            <th>{partyLabel}</th>
-            <th>Date</th>
-            <th className="num">Total</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((invoice) => (
-            <tr key={invoice._id}>
-              <td className="dash-ref">{invoice.invoiceNumber}</td>
-              <td className="dash-party" title={partyOf(invoice) || undefined}>
-                {partyOf(invoice) || "—"}
-              </td>
-              <td>{formatRecentDate(invoice.invoiceDate, now)}</td>
-              <td className="num dash-strong">{formatCurrency(invoice.total)}</td>
-              <td>
-                <StatusBadge status={invoice.status} item={invoice} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function ExpiryTable({ rows, emptyText, now }) {
-  if (rows.length === 0) {
-    return (
-      <div className="dash-clear">
-        <CheckCircle2 size={22} />
-        {emptyText}
+    <section aria-labelledby="attention-title">
+      <div className="dash-head">
+        <h2 id="attention-title">Needs attention</h2>
+        {kinds.length > 1 && (
+          <div className="dash-filter" role="group" aria-label="Show">
+            {[{ id: "all", label: "All", count: items.length }, ...kinds].map((k) => (
+              <button
+                type="button"
+                key={k.id}
+                aria-pressed={active === k.id}
+                onClick={() => setKind(k.id)}
+              >
+                {k.label} {k.count}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-    );
-  }
+      {items.length === 0 ? (
+        <p className="muted">No expired, expiring or low stock.</p>
+      ) : (
+        <ul className="rows rows-attention">
+          {shown.map((item) => (
+            <li key={item.id}>
+              <button type="button" className="row" onClick={() => onOpen(item.medicineId)}>
+                <span className={`row-tag is-${item.kind}`}>
+                  {item.kind === "expiring"
+                    ? formatRecentDate(item.expiryDate)
+                    : ATTENTION_KINDS.find((k) => k.id === item.kind).label}
+                </span>
+                <b>{item.name}</b>
+                <span className="row-note">
+                  {item.kind === "out" && (item.manufacturer || "Nothing left")}
+                  {item.kind === "low" && `${units(item.quantity)} left`}
+                  {item.batchNumber && `${item.batchNumber}, ${units(item.quantity)}`}
+                </span>
+                <span className="row-num">{item.value ? formatCurrency(item.value) : ""}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {matching.length > ATTENTION_SHOWN && (
+        <button type="button" className="text-btn" onClick={() => setAll(!all)}>
+          {all ? "Show fewer" : `Show ${matching.length - ATTENTION_SHOWN} more`}
+        </button>
+      )}
+    </section>
+  );
+}
+
+function Latest({ bills }) {
+  return (
+    <section aria-labelledby="latest-title">
+      <div className="dash-head">
+        <h2 id="latest-title">Latest bills</h2>
+        <Link to="/invoices" className="text-btn">
+          All bills
+        </Link>
+      </div>
+      {bills.length === 0 ? (
+        <p className="muted">No bills yet.</p>
+      ) : (
+        <ul className="rows rows-latest">
+          {bills.map((bill) => (
+            <li key={bill._id}>
+              <BillLink bill={bill} className="row">
+                <span className="code">{bill.invoiceNumber}</span>
+                <b>{billParty(bill)}</b>
+                <span className="row-note">{formatRecentDate(bill.invoiceDate)}</span>
+                <span className={`status is-${bill.status}`}>
+                  {STATUS_LABELS[bill.status] || bill.status}
+                </span>
+                <span className="row-num">{formatCurrency(bill.total)}</span>
+              </BillLink>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function OwedToYou({ data, onOpen }) {
+  const [all, setAll] = useState(false);
+  const { owes, owed, owedBills, billed } = data;
+  const rest = owes.slice(NAMES_SHOWN);
 
   return (
-    <div className="table-wrap">
-      <table className="dash-table">
-        <thead>
-          <tr>
-            <th>Medicine</th>
-            <th>Batch</th>
-            <th className="num">Qty</th>
-            <th>Expiry</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((med) => {
-            const days = daysUntil(med.expiryDate, now);
-            return (
-              <tr key={`${med._id}-${med.batchNumber}`}>
-                <td>
-                  <div className="dash-strong">{med.name}</div>
-                  {med.manufacturer && <div className="dash-muted">{med.manufacturer}</div>}
-                </td>
-                <td className="dash-mono">{med.batchNumber || "—"}</td>
-                <td className="num">{med.quantity}</td>
-                <td>
-                  <span className={`dash-expiry dash-expiry-${expiryTone(days)}`}>
-                    {describeExpiry(days)}
-                  </span>
-                  <div className="dash-muted">{formatCalendarDate(med.expiryDate)}</div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <section aria-labelledby="owed-title">
+      <h2 id="owed-title">Owed to you</h2>
+      <p className="figure">{formatCurrency(owed)}</p>
+      <p className="muted">
+        {owedBills === 0
+          ? "Every sale bill is paid."
+          : `${owedBills} unpaid ${owedBills === 1 ? "bill" : "bills"}, out of ${formatCurrency(billed)} billed with GST`}
+      </p>
+      {owes.length > 1 && (
+        <div className="owed-bar" aria-hidden="true">
+          {owes.map((o, i) => (
+            <i key={o.id} style={{ flexGrow: o.total, opacity: Math.max(0.24, 1 - i * 0.13) }} />
+          ))}
+        </div>
+      )}
+      <ul className="rows">
+        {(all ? owes : owes.slice(0, NAMES_SHOWN)).map((o) => (
+          <li key={o.id}>
+            <button type="button" className="row row-pair" onClick={() => onOpen(o)}>
+              <span>
+                <b>{o.name}</b>
+                <small>
+                  {o.bills.length} {o.bills.length === 1 ? "bill" : "bills"}, oldest{" "}
+                  {formatRecentDate(o.bills[0].invoiceDate)}
+                </small>
+              </span>
+              <span className="row-num">{formatCurrency(o.total)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {rest.length > 0 && (
+        <button type="button" className="text-btn" onClick={() => setAll(!all)}>
+          {all
+            ? "Show fewer"
+            : `Show ${rest.length} more, ${formatCurrency(rest.reduce((t, o) => t + o.total, 0))}`}
+        </button>
+      )}
+    </section>
+  );
+}
+
+function OwedToSuppliers({ total, bills }) {
+  const [all, setAll] = useState(false);
+  const extra = bills.length - NAMES_SHOWN;
+
+  return (
+    <section aria-labelledby="suppliers-title">
+      <h2 id="suppliers-title">You owe suppliers</h2>
+      <p className="figure is-small">{formatCurrency(total)}</p>
+      {bills.length === 0 && <p className="muted">Every purchase is paid.</p>}
+      <ul className="rows">
+        {(all ? bills : bills.slice(0, NAMES_SHOWN)).map((bill) => (
+          <li key={bill._id}>
+            <BillLink bill={bill} className="row row-pair">
+              <span>
+                <b>{billParty(bill)}</b>
+                <small>
+                  {bill.invoiceNumber}, {formatRecentDate(bill.invoiceDate)}
+                </small>
+              </span>
+              <span className="row-num">{formatCurrency(bill.total)}</span>
+            </BillLink>
+          </li>
+        ))}
+      </ul>
+      {extra > 0 && (
+        <button type="button" className="text-btn" onClick={() => setAll(!all)}>
+          {all ? "Show fewer" : `Show ${extra} more`}
+        </button>
+      )}
+    </section>
   );
 }
 
 export default function Dashboard() {
   const toast = useToast();
-  const { user } = useAuth();
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // Changes when a bill is marked paid in a side panel.
+  const dataVersion = useOutletContext()?.dataVersion ?? 0;
+  const { openPanel } = useDetailPanel();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [refreshing, setRefreshing] = useState(true);
+  const now = new Date();
 
-  const fetchData = useCallback(() => {
-    setLoading(true);
-    return dashboardApi
-      .stats(180)
-      .then((res) => {
-        setStats(res.data);
-      })
-      .catch((err) => {
-        toast.error(err.message);
-      })
-      .finally(() => setLoading(false));
-  }, [toast]);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetchData flags loading up front so a refresh shows immediately.
-    fetchData();
-  }, [fetchData]);
+    // Only the newest request may fill the page: a bill marked paid while an
+    // earlier one is still running must not be undone by its older answer.
+    let newest = true;
+    loadDashboard()
+      .then((loaded) => {
+        if (!newest) return;
+        setData(loaded);
+        setError("");
+      })
+      .catch((err) => {
+        if (!newest) return;
+        setError(err.message);
+        toast.error(err.message);
+      })
+      .finally(() => {
+        if (newest) setRefreshing(false);
+      });
+    return () => {
+      newest = false;
+    };
+  }, [toast, dataVersion, attempt]);
 
-  const now = useMemo(() => new Date(), [stats]); // eslint-disable-line react-hooks/exhaustive-deps -- re-read the clock whenever fresh data arrives
+  const refresh = () => {
+    setRefreshing(true);
+    setAttempt((count) => count + 1);
+  };
 
-  if (!stats) {
-    if (loading) return <LottieLoader fullScreen message="Loading operational metrics..." />;
-
-    return (
-      <div className="card dash-failed">
-        <AlertTriangle size={32} />
-        <h3>Dashboard data unavailable</h3>
-        <p>We couldn't fetch the overview metrics. Check your connection and try again.</p>
-        <button type="button" className="btn btn-primary" onClick={fetchData}>
-          <RefreshCw size={16} />
-          Try again
-        </button>
-      </div>
-    );
-  }
-
-  const inventory = stats.inventory.stats;
-  const sales = stats.invoices.sales.stats;
-  const purchases = stats.invoices.purchases.stats;
-  const customers = stats.customers.stats;
-
-  const alerts = buildAlerts({ inventory, sales });
-  const collection = collectionBreakdown(sales);
-  const health = inventoryHealth(inventory);
-  const firstName = String(user?.name || "").trim().split(/\s+/)[0];
+  const openMedicine = (id) => openPanel("medicine", id);
 
   return (
-    <>
-      <PageHeader
-        title="Operations Dashboard"
-        action={
-          <div className="dash-actions">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={fetchData}
-              disabled={loading}
-            >
-              <RefreshCw size={15} className={loading ? "spin" : ""} />
-              Refresh
-            </button>
-            <Link to="/invoices" className="btn btn-secondary">
-              <FileText size={16} /> New Sale
-            </Link>
-            <Link to="/inventory" className="btn btn-primary">
-              <PlusCircle size={16} /> Add Stock
-            </Link>
+    <div className="dash">
+      <header className="dash-title">
+        <h1>{heading(now)}</h1>
+        <div>
+          <span>Financial year {financialYearLabel(financialYearOf(now))}</span>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={refresh}
+            disabled={refreshing}
+            aria-label="Refresh"
+            title="Refresh"
+          >
+            <RefreshCw size={17} className={refreshing ? "spin" : ""} />
+          </button>
+        </div>
+      </header>
+
+      {!data && !error && (
+        <div className="dash-loading" role="status">
+          <span className="sr-only">Loading the Dashboard</span>
+          <i />
+          <i />
+          <i />
+        </div>
+      )}
+      {!data && error && (
+        <div className="dash-error" role="alert">
+          <h2>The Dashboard did not load</h2>
+          <p className="muted">{error}</p>
+          <button type="button" className="btn btn-primary" onClick={refresh} disabled={refreshing}>
+            {refreshing ? "Trying…" : "Try again"}
+          </button>
+        </div>
+      )}
+
+      {data && (
+        <>
+          <MonthChart data={data} onOpen={(column) => openPanel(column.kind, column.id)} />
+          <div className="dash-split">
+            <div>
+              <Attention items={data.attention} onOpen={openMedicine} />
+              <Latest bills={data.latest} />
+            </div>
+            <aside>
+              <OwedToYou
+                data={data}
+                onOpen={(o) =>
+                  o.customerId ? openPanel("customer", o.customerId) : openPanel("unpaid", o.id)
+                }
+              />
+              <OwedToSuppliers total={data.toPay} bills={data.toPayBills} />
+            </aside>
           </div>
-        }
-      />
-      <p className="dash-subtitle">
-        {greeting(now)}
-        {firstName ? `, ${firstName}` : ""}. Here is how the business stands today,{" "}
-        {now.toLocaleDateString("en-IN", {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          timeZone: "Asia/Kolkata",
-        })}
-        .
-      </p>
-
-      <div className={`dash-body${loading ? " is-loading" : ""}`} aria-busy={loading}>
-        <FadeIn className="dash-alerts" delay={0.03}>
-          {alerts.length === 0 ? (
-            <div className="dash-alert dash-alert-clear">
-              <CheckCircle2 size={22} />
-              <div>
-                <strong>All clear</strong>
-                <span>No expired or expiring stock, low stock or unpaid sales.</span>
-              </div>
-            </div>
-          ) : (
-            alerts.map((alert) => (
-              <Link key={alert.id} to={alert.to} className={`dash-alert dash-alert-${alert.tone}`}>
-                <span className="dash-alert-count">{alert.count}</span>
-                <div>
-                  <strong>{alert.title}</strong>
-                  <span>{alert.detail}</span>
-                </div>
-                <em>
-                  {alert.cta} <ArrowUpRight size={13} />
-                </em>
-              </Link>
-            ))
-          )}
-        </FadeIn>
-
-        <FadeIn className="dash-kpis" delay={0.06}>
-          <Kpi
-            label="Sales revenue"
-            value={formatCurrency(sales.totalRevenue)}
-            sub={`${sales.paidInvoices} paid of ${sales.totalInvoices} sales`}
-            icon={ReceiptText}
-            tone="green"
-          />
-          <Kpi
-            label="Pending collections"
-            value={formatCurrency(sales.pendingAmount)}
-            sub={
-              sales.pendingInvoices > 0
-                ? `${sales.pendingInvoices} unpaid ${sales.pendingInvoices === 1 ? "invoice" : "invoices"}`
-                : "Nothing outstanding"
-            }
-            icon={Hourglass}
-            tone="amber"
-          />
-          <Kpi
-            label="Inventory value"
-            value={formatCurrency(inventory.totalInventoryValue)}
-            sub={`${inventory.totalStock} products · ${inventory.totalQuantity} units`}
-            icon={Warehouse}
-            tone="blue"
-          />
-          <Kpi
-            label="Purchases"
-            value={formatCurrency(purchases.totalAmount)}
-            sub={
-              Number(purchases.pendingAmount) > 0
-                ? `${formatCurrency(purchases.pendingAmount)} still to pay`
-                : `${purchases.totalInvoices} orders · ${customers.totalCustomers} clients`
-            }
-            icon={Truck}
-            tone="violet"
-          />
-        </FadeIn>
-
-        <FadeIn className="dash-insights" delay={0.1}>
-          <section className="card dash-insight">
-            <div className="card-header">
-              <h3>Collections</h3>
-              <span className="dash-muted">{formatCurrency(collection.billed)} billed</span>
-            </div>
-            <div className="dash-insight-body">
-              <div className="dash-split-bar" aria-hidden="true">
-                <span className="dash-split-paid" style={{ width: `${collection.paidPercent}%` }} />
-                <span
-                  className="dash-split-pending"
-                  style={{ width: `${collection.pendingPercent}%` }}
-                />
-              </div>
-              <dl className="dash-split-legend">
-                <div>
-                  <dt>
-                    <i className="dash-dot dash-dot-paid" /> Collected
-                  </dt>
-                  <dd>{formatCurrency(collection.paid)}</dd>
-                  <small>{collection.paidPercent}%</small>
-                </div>
-                <div>
-                  <dt>
-                    <i className="dash-dot dash-dot-pending" /> Pending
-                  </dt>
-                  <dd>{formatCurrency(collection.pending)}</dd>
-                  <small>{collection.pendingPercent}%</small>
-                </div>
-              </dl>
-              {sales.cancelledInvoices > 0 && (
-                <p className="dash-muted">
-                  {sales.cancelledInvoices} cancelled{" "}
-                  {sales.cancelledInvoices === 1 ? "invoice is" : "invoices are"} not counted.
-                </p>
-              )}
-            </div>
-          </section>
-
-          <section className="card dash-insight">
-            <div className="card-header">
-              <h3>Inventory health</h3>
-              <span className="dash-muted">{inventory.totalStock} products</span>
-            </div>
-            <div className="dash-insight-body">
-              {health.map((row) => (
-                <div key={row.id} className="dash-meter">
-                  <div className="dash-meter-top">
-                    <span>{row.label}</span>
-                    <strong>
-                      {row.value} <small>of {row.of}</small>
-                    </strong>
-                  </div>
-                  <div className="dash-meter-track" aria-hidden="true">
-                    <span className={`dash-meter-fill dash-meter-${row.tone}`} style={{ width: `${row.percent}%` }} />
-                  </div>
-                </div>
-              ))}
-              <div className="dash-batch-counts">
-                <span className="dash-expiry dash-expiry-danger">{inventory.expiredStock} expired batches</span>
-                <span className="dash-expiry dash-expiry-warning">
-                  {inventory.expiringStock} expiring in {inventory.expiringWithinDays} days
-                </span>
-              </div>
-            </div>
-          </section>
-        </FadeIn>
-
-        <FadeIn className="dash-grid" delay={0.14}>
-          <section className="card">
-            <PanelHeader title="Recent sales" to="/invoices" cta="View all" />
-            <div className="card-body">
-              <InvoiceTable
-                rows={stats.invoices.sales.recent}
-                numberLabel="Invoice #"
-                partyLabel="Customer"
-                partyOf={(invoice) => invoice.customer?.name}
-                emptyText="No sales recorded yet"
-                now={now}
-              />
-            </div>
-          </section>
-
-          <section className="card">
-            <PanelHeader title="Recent purchase orders" to="/invoices?type=purchase" cta="View all" />
-            <div className="card-body">
-              <InvoiceTable
-                rows={stats.invoices.purchases.recent}
-                numberLabel="PO #"
-                partyLabel="Supplier"
-                partyOf={(invoice) => invoice.supplier}
-                emptyText="No purchase orders recorded yet"
-                now={now}
-              />
-            </div>
-          </section>
-        </FadeIn>
-
-        <FadeIn className="dash-grid" delay={0.18}>
-          <section className="card">
-            <PanelHeader
-              title="Expiring soon"
-              count={stats.inventory.expiringMedicines.count}
-              to="/inventory"
-              cta="Manage stock"
-            />
-            <div className="card-body">
-              <ExpiryTable
-                rows={stats.inventory.expiringMedicines.list}
-                emptyText={`Nothing expires in the next ${inventory.expiringWithinDays} days`}
-                now={now}
-              />
-            </div>
-          </section>
-
-          <section className="card">
-            <PanelHeader
-              title="Expired batches"
-              count={stats.inventory.expiredMedicines.count}
-              to="/inventory"
-              cta="Resolve"
-            />
-            <div className="card-body">
-              <ExpiryTable
-                rows={stats.inventory.expiredMedicines.list}
-                emptyText="No expired medicines in inventory"
-                now={now}
-              />
-            </div>
-          </section>
-        </FadeIn>
-      </div>
-    </>
+          <DashboardPanel data={data} />
+        </>
+      )}
+    </div>
   );
 }

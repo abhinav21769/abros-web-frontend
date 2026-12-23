@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
 
-// The width at which the app swaps its sidebar for the mobile header (see the
-// `@media (max-width: 1024px)` shell rules in index.css). Dialogs turn into
-// full pages at the same point so the two never disagree.
+// The width at which forms turn from dialogs into full pages (see the
+// `@media (max-width: 1024px)` rules in index.css). The menu moves to the
+// bottom of the screen later, at PHONE_QUERY in useMediaQuery.js.
 export const MOBILE_BREAKPOINT_PX = 1024;
 export const MOBILE_QUERY = `(max-width: ${MOBILE_BREAKPOINT_PX}px)`;
 

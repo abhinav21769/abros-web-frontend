@@ -11,7 +11,10 @@ export default function Modal({ title, children, footer, onClose, large, preview
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === "Escape") onClose();
+      if (e.key !== "Escape") return;
+      // Without this, Escape would also close a side panel this one sits on.
+      e.preventDefault();
+      onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);

@@ -2,6 +2,8 @@ import { createRoot } from "react-dom/client";
 import { initLogger } from "./utils/logger.js";
 import App from "./App.jsx";
 import "./index.css";
+import "./styles/shell.css";
+import "./styles/dashboard.css";
 
 // M-4 FIX: Explicit init call rather than side-effect import
 initLogger();

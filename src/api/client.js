@@ -147,6 +147,7 @@ export const invoicesApi = {
     request(`/api/invoices/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   remove: (id) => request(`/api/invoices/${id}`, { method: "DELETE" }),
   stats: () => request("/api/invoices/stats"),
+  listAll: (params = {}) => listAllPages(invoicesApi.list, params),
   generateNumber: (invoiceType = "sale") =>
     request(
       `/api/invoices/generate-number?invoiceType=${encodeURIComponent(invoiceType)}`,
