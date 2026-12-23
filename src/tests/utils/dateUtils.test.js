@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   getCalendarParts,
-  getInvoiceMonthNumber,
   toDateInputValue,
   toInvoiceDatePayload,
   formatCalendarDate,
@@ -13,11 +12,6 @@ describe('Date Utilities', () => {
     expect(parts.year).toBe('2026');
     expect(parts.month).toBe('08');
     expect(parts.day).toBe('15');
-  });
-
-  it('getInvoiceMonthNumber returns numeric month', () => {
-    expect(getInvoiceMonthNumber('2026-04-10')).toBe(4);
-    expect(getInvoiceMonthNumber(null)).toBeNull();
   });
 
   it('toDateInputValue formats to YYYY-MM-DD input format', () => {

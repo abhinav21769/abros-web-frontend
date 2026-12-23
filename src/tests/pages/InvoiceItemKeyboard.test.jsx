@@ -1,14 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import Invoices from '../../pages/Invoices';
 import { ToastProvider } from '../../context/ToastContext';
 import { invoicesApi, customersApi, medicinesApi } from '../../api/client';
+import * as form from './invoiceFormDriver';
 
 vi.mock('../../api/client', () => ({
   invoicesApi: {
     list: vi.fn(),
+    listAll: vi.fn(),
     generateNumber: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
@@ -60,31 +62,26 @@ const medicines = [
 
 const openInvoiceForm = async (user) => {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={['/invoices']}>
       <ToastProvider>
         <Invoices />
       </ToastProvider>
     </MemoryRouter>
   );
 
-  await user.click(await screen.findByRole('button', { name: /New Sale Invoice/i }));
-  await screen.findByText(/New Sale Invoice/i, { selector: 'h2, h3' });
+  await user.click(await screen.findByRole('button', { name: 'New sale' }));
+  await form.ready('sale');
 };
 
-const lineRows = () =>
-  document.querySelectorAll('.invoice-single-line-item');
-
-const medicineTrigger = (row) =>
-  row.querySelector('.searchable-select-trigger');
-
-// The line's labels are plain text, not bound to their inputs, so fields are
-// reached by column.
-const qtyInput = (row) => row.querySelector('.input-group-qty input');
+const lineRows = form.lines;
+const medicineField = (row) => row.querySelector('[role="combobox"]');
+const qtyInput = (row) => row.querySelector('[name="quantity"]');
 
 beforeEach(() => {
   invoicesApi.list.mockResolvedValue({
     data: { items: [], pagination: { page: 1, pages: 1, total: 0 } },
   });
+  invoicesApi.listAll.mockResolvedValue([]);
   invoicesApi.generateNumber.mockResolvedValue({
     data: { invoiceNumber: 'AH-2026-011' },
   });
@@ -99,52 +96,85 @@ describe('medicine picker', () => {
     const user = userEvent.setup();
     await openInvoiceForm(user);
 
-    const row = lineRows()[0];
-    await user.click(medicineTrigger(row));
-    await user.type(
-      screen.getByPlaceholderText(/Search medicine/i),
-      'azithro{Enter}'
-    );
+    await form.pickMedicine(user, 0, 'azithro');
 
-    expect(medicineTrigger(lineRows()[0])).toHaveTextContent('AZITHROMYCIN 250');
+    expect(form.medicine(0)).toHaveValue('AZITHROMYCIN 250');
   });
 
   it('matches on manufacturer as well as name', async () => {
     const user = userEvent.setup();
     await openInvoiceForm(user);
 
-    await user.click(medicineTrigger(lineRows()[0]));
-    await user.type(screen.getByPlaceholderText(/Search medicine/i), 'sun');
+    await user.type(form.medicine(0), 'sun');
 
-    const options = document.querySelectorAll('.searchable-select-option');
-    expect(options).toHaveLength(1);
-    expect(options[0]).toHaveTextContent('PARACETAMOL SYRUP');
-    expect(options[0]).toHaveClass('is-active');
+    const option = within(screen.getByRole('listbox')).getByRole('option');
+    expect(option).toHaveTextContent('PARACETAMOL SYRUP');
+    expect(option).toHaveAttribute('aria-selected', 'true');
   });
 
   it('moves the highlight with the arrow keys', async () => {
     const user = userEvent.setup();
     await openInvoiceForm(user);
 
-    await user.click(medicineTrigger(lineRows()[0]));
-    await user.type(
-      screen.getByPlaceholderText(/Search medicine/i),
-      'paracetamol{ArrowDown}{Enter}'
-    );
+    await user.type(form.medicine(0), 'paracetamol{ArrowDown}{Enter}');
 
-    expect(medicineTrigger(lineRows()[0])).toHaveTextContent(
-      'PARACETAMOL SYRUP'
-    );
+    expect(form.medicine(0)).toHaveValue('PARACETAMOL SYRUP');
+  });
+
+  it('opens on Enter without a click, as the old picker did', async () => {
+    const user = userEvent.setup();
+    await openInvoiceForm(user);
+
+    form.medicine(0).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    await user.keyboard('azi{Enter}');
+
+    expect(form.medicine(0)).toHaveValue('AZITHROMYCIN 250');
+    expect(lineRows()).toHaveLength(1);
+  });
+
+  it('walks the line in the same order after a medicine is picked', async () => {
+    const user = userEvent.setup();
+    await openInvoiceForm(user);
+    await form.pickMedicine(user, 0, 'azithro');
+
+    // Quantities are typed after a known number of Tabs, so no stop may go missing.
+    const stops = [];
+    for (let i = 0; i < 7; i += 1) {
+      await user.tab();
+      stops.push(document.activeElement.name);
+    }
+    expect(stops).toEqual(['batchNumber', 'hsn', 'quantity', 'free', 'discount', 'gstRate', 'ptr']);
+
+    await user.tab();
+    expect(lineRows()).toHaveLength(2);
+    expect(document.activeElement).toBe(form.medicine(1));
+  });
+
+  it('picks on Tab and carries on to the batch', async () => {
+    const user = userEvent.setup();
+    await openInvoiceForm(user);
+    await user.type(form.medicine(0), 'azi');
+    await user.tab();
+
+    expect(form.medicine(0)).toHaveValue('AZITHROMYCIN 250');
+    expect(document.activeElement).toBe(form.field(0, 'batchNumber'));
+  });
+
+  it('replaces the name when typing again', async () => {
+    const user = userEvent.setup();
+    await openInvoiceForm(user);
+    await form.pickMedicine(user, 0, 'azithro');
+    await user.keyboard('syrup{Enter}');
+
+    expect(form.medicine(0)).toHaveValue('PARACETAMOL SYRUP');
   });
 });
 
 describe('opening the next line item', () => {
   const pickFirstMedicine = async (user) => {
-    await user.click(medicineTrigger(lineRows()[0]));
-    await user.type(
-      screen.getByPlaceholderText(/Search medicine/i),
-      'azithro{Enter}'
-    );
+    await form.pickMedicine(user, 0, 'azithro');
   };
 
   it('starts with a single empty line', async () => {
@@ -175,7 +205,7 @@ describe('opening the next line item', () => {
     await user.keyboard('{Enter}');
 
     await waitFor(() =>
-      expect(document.activeElement).toBe(medicineTrigger(lineRows()[1]))
+      expect(document.activeElement).toBe(medicineField(lineRows()[1]))
     );
   });
 
@@ -184,10 +214,7 @@ describe('opening the next line item', () => {
     await openInvoiceForm(user);
     await pickFirstMedicine(user);
 
-    const fields = lineRows()[0].querySelectorAll(
-      '.searchable-select-trigger, select, input:not([tabindex="-1"])'
-    );
-    await user.click(fields[fields.length - 1]);
+    await user.click(form.field(0, 'ptr'));
     await user.tab();
 
     await waitFor(() => expect(lineRows()).toHaveLength(2));
@@ -259,12 +286,12 @@ describe('expired batches', () => {
     const user = userEvent.setup();
     await openInvoiceForm(user);
 
-    await user.click(medicineTrigger(lineRows()[0]));
-    expect(document.querySelector('.searchable-select-option')).toHaveTextContent('Stock 20');
-    await user.type(screen.getByPlaceholderText(/Search medicine/i), 'paracetamol{Enter}');
+    await user.click(form.medicine(0));
+    expect(screen.getByRole('option', { name: /PARACETAMOL/ })).toHaveTextContent('20 in stock');
+    await user.type(form.medicine(0), 'paracetamol{Enter}');
 
     const row = lineRows()[0];
-    expect(row).toHaveTextContent('Avail: 20');
+    expect(row).toHaveTextContent('20 available');
 
     const oldOption = screen.getByRole('option', { name: /^OLD \(Expired: / });
     const newOption = screen.getByRole('option', { name: /^NEW \(Exp: / });

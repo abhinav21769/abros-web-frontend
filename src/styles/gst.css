@@ -1,0 +1,394 @@
+/* GST returns: the tax of a period on its financial year, the figures of the
+   return, and every bill they are made of. The year itself is in sales.css. */
+
+.sold.gst {
+  --cols: 28px minmax(0, 1fr) 104px 104px 88px 84px;
+  --cols-wide: 28px minmax(0, 1fr) 108px 112px 92px 92px 100px 96px;
+  --cols-narrow: 28px minmax(0, 1fr) 96px 80px 76px;
+}
+
+.gst .code {
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* The period */
+.sold.gst .lines-wait {
+  min-height: 318px;
+}
+
+.sold.gst .lines-total {
+  grid-template-columns: minmax(236px, 1fr) minmax(0, 560px);
+  align-items: start;
+  min-height: 126px;
+  padding-bottom: 20px;
+}
+
+.gst-links {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.sold.gst .gst-months {
+  height: auto;
+}
+
+.gst-months > span {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px 5px 0;
+  border-inline: 1px solid transparent;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.gst-months small {
+  font-size: 0.8125rem;
+}
+
+.gst-months .is-on {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* Both tables: the figures of the return, and the lines of the chosen bill */
+.gst-sums,
+.gst-lines {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.gst table thead,
+.gst table tr {
+  border: 0;
+  background: none;
+}
+
+.gst table th,
+.gst table td {
+  border: 0;
+  background: none;
+  color: var(--text-main);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-align: right;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.gst table tr > :first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.gst table thead > tr > * {
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.gst table small {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.gst .gst-sums {
+  margin-bottom: 18px;
+}
+
+.gst .gst-sums:has(+ .gst-numbers) {
+  margin-bottom: 0;
+}
+
+.gst .gst-sums th,
+.gst .gst-sums td {
+  height: 36px;
+  padding: 0 0 0 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.gst .gst-sums thead > tr > * {
+  height: 28px;
+}
+
+.gst .gst-sums tbody .of-gst,
+.gst .gst-sums tbody .of-gst > *,
+.gst .gst-sums tbody .of-all,
+.gst .gst-sums tbody .of-all > * {
+  font-weight: 600;
+}
+
+.gst .gst-sums tbody tr:last-child > * {
+  height: 40px;
+  border-bottom-color: var(--border-strong);
+}
+
+.gst-numbers {
+  margin: 10px 0 18px;
+  font-size: 0.875rem;
+}
+
+.gst-numbers .code {
+  font-size: 0.8125rem;
+}
+
+.gst-numbers b {
+  color: var(--warning);
+  font-weight: 500;
+}
+
+/* The bills. Headings and what was found are on the same columns. */
+.gst-heading,
+.gst-found {
+  display: grid;
+  grid-template-columns: var(--cols);
+  align-items: center;
+  gap: 0 16px;
+}
+
+.gst-found {
+  min-height: 40px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  font-weight: 600;
+}
+
+.gst .lines-rows .gst-heading {
+  align-items: end;
+  height: 40px;
+  padding-bottom: 5px;
+  border-bottom-color: var(--border-strong);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.gst.by-customer .lines-rows .gst-heading {
+  height: 54px;
+}
+
+.gst-first,
+.gst-heading .lines-name,
+.gst-found .lines-name {
+  grid-column: 1 / 3;
+}
+
+.gst-heading .gst-day,
+.gst-found .gst-day {
+  display: none;
+}
+
+.gst-heading .lines-name {
+  overflow: hidden;
+  color: var(--text-main);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gst-heading small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.gst-heading b {
+  font-weight: 500;
+}
+
+.gst .lines-row b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gst-day {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.lines-row .gst-number {
+  color: var(--text-muted);
+}
+
+.gst-number .code,
+.gst-inline .code,
+.gst .lines-row small .code {
+  font-size: 0.8125rem;
+}
+
+.gst-inline,
+.gst-half,
+.gst .gst-tax small {
+  display: none;
+}
+
+/* The chosen bill */
+.gst-panel header .code {
+  margin-top: 3px;
+  font-size: 0.875rem;
+}
+
+.gst-panel .pairs {
+  margin-top: 14px;
+}
+
+.gst .gst-lines {
+  margin-top: 20px;
+}
+
+.gst .gst-lines th,
+.gst .gst-lines td {
+  padding: 6px 0 6px 12px;
+  vertical-align: top;
+}
+
+.gst .gst-lines tr > :first-child {
+  padding-left: 0;
+  white-space: normal;
+}
+
+.gst .gst-lines thead th {
+  padding-bottom: 4px;
+}
+
+.gst .gst-lines tbody th {
+  padding-top: 11px;
+  font-weight: 600;
+}
+
+.gst-lines small {
+  display: block;
+}
+
+@container ledger (min-width: 960px) {
+  .gst-heading,
+  .gst-found {
+    grid-template-columns: var(--cols-wide);
+  }
+
+  .gst .lines-axis,
+  .ledger.gst .lines-row {
+    gap: 0 16px;
+  }
+
+  .gst-half {
+    display: block;
+  }
+}
+
+@container ledger (max-width: 719px) {
+  .sold.gst .lines-total {
+    grid-template-columns: minmax(200px, 1fr) minmax(0, 340px);
+  }
+
+  .gst-heading,
+  .gst-found {
+    grid-template-columns: var(--cols-narrow);
+  }
+
+  .gst-number {
+    display: none;
+  }
+
+  .gst-inline {
+    display: inline;
+    margin-right: 10px;
+  }
+}
+
+/* The tax has what it was charged on under it, and the rest is in the bill. */
+@container ledger (max-width: 559px) {
+  .sold.gst .lines-total {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gst .lines-axis,
+  .gst-taxable,
+  .gst-bill {
+    display: none;
+  }
+
+  .gst-heading,
+  .gst-found,
+  .ledger.gst .lines-row {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 0 8px;
+  }
+
+  .gst-found {
+    padding: 6px 0;
+  }
+
+  .ledger.gst .lines-row {
+    min-height: 60px;
+    padding: 9px 0;
+  }
+
+  .gst .lines-row .gst-tax small,
+  .gst-found .gst-tax small {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1.35;
+  }
+}
+
+/* Touch */
+@media (max-width: 1023px) {
+  .gst-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+    margin-top: 0;
+  }
+
+  .gst-links .text-btn {
+    min-height: 44px;
+  }
+}
+
+/* The figures of the return are turned on their side. */
+@media (max-width: 767px) {
+  .sold.gst .lines-wait {
+    min-height: 560px;
+  }
+
+  .gst-links {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 0 12px;
+  }
+
+  .gst .gst-sums th,
+  .gst .gst-sums td {
+    padding-left: 6px;
+    font-size: 0.875rem;
+  }
+
+  .gst .gst-sums tr > :first-child {
+    padding-left: 0;
+  }
+
+  .gst .gst-sums tbody tr > *,
+  .gst .gst-sums tbody tr:last-child > * {
+    height: 32px;
+  }
+
+  .gst .gst-sums thead > tr > * {
+    height: 42px;
+    padding-bottom: 5px;
+    font-size: 0.8125rem;
+    line-height: 1.25;
+    vertical-align: bottom;
+  }
+
+  .gst .gst-sums thead small {
+    display: block;
+  }
+}

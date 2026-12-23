@@ -1,0 +1,204 @@
+/* Customers: every customer, and their bills on one shared line of twelve months. */
+
+.people {
+  --cols: minmax(0, 1fr) minmax(0, 320px) 88px 92px;
+  --cols-wide: minmax(0, 1fr) minmax(0, 560px) 84px 96px 100px;
+  --cols-narrow: minmax(0, 1fr) minmax(0, 290px) 90px;
+  --quiet-wash: color-mix(in srgb, var(--primary) 9%, transparent);
+}
+
+.people .lines-key,
+.people .lines-notes dt {
+  --key: var(--age);
+}
+
+/* The line */
+.year {
+  position: relative;
+  display: block;
+}
+
+.year-late {
+  position: absolute;
+  inset-block: 0;
+  background: var(--quiet-wash);
+}
+
+.year-mark {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--border);
+}
+
+.year-mark.is-today {
+  background: var(--border-strong);
+}
+
+.year i {
+  position: absolute;
+  bottom: 0;
+  width: 4px;
+  min-height: 3px;
+  margin-left: -2px;
+  border-radius: 1.5px 1.5px 0 0;
+  background: var(--age, var(--chart-later));
+  box-shadow: 0 0 0 1px var(--bg);
+}
+
+.year-month {
+  position: absolute;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 3px 0 4px;
+}
+
+.year-month b {
+  min-height: 2px;
+  background: var(--age, var(--chart-later));
+}
+
+.year-month b:first-child {
+  border-radius: 3px 3px 0 0;
+}
+
+.year small {
+  inset-block: 0;
+  display: flex;
+  align-items: center;
+}
+
+.year .is-late {
+  justify-content: center;
+  color: var(--primary);
+}
+
+.lines-row em {
+  color: var(--danger);
+  font-style: normal;
+}
+
+.is-quiet {
+  color: var(--warning);
+  font-weight: 500;
+}
+
+/* The chosen customer */
+.people-panel h3 span {
+  float: right;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.people-panel ul {
+  list-style: none;
+}
+
+.people-panel b {
+  font-weight: 600;
+}
+
+.people-panel li small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.people-unpaid li,
+.people-buys li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.people-unpaid a {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.people-buys li > :last-child {
+  text-align: right;
+}
+
+.people-paid a {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  padding: 6px 0;
+}
+
+.people-panel li a:hover .code {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.people-panel .people-details {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.people-panel dd .code {
+  display: block;
+}
+
+/* The form */
+.people-licences {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.people-licences > span:has(input) {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.is-capitals input,
+.people-licences input {
+  text-transform: uppercase;
+}
+
+.is-capitals input::placeholder {
+  text-transform: none;
+}
+
+@container ledger (min-width: 960px) {
+  .lines-row .year i {
+    width: 5px;
+  }
+}
+
+@container ledger (max-width: 959px) {
+  .year .is-close {
+    display: none;
+  }
+}
+
+/* Touch */
+@media (max-width: 1023px) {
+  .people-unpaid a,
+  .people-unpaid .btn-sm,
+  .people-paid a,
+  .people-panel .text-btn,
+  .people-licences .text-btn {
+    min-height: 44px;
+  }
+
+  .people-paid a {
+    align-items: center;
+    padding: 0;
+  }
+}

@@ -29,3 +29,11 @@ window.scrollTo = vi.fn();
 
 // jsdom has no layout, so it ships no scrollIntoView
 Element.prototype.scrollIntoView = vi.fn();
+
+// jsdom has no native dialogs either
+HTMLDialogElement.prototype.showModal = function showModal() {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close = function close() {
+  this.open = false;
+};

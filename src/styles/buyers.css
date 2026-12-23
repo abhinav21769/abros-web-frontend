@@ -1,0 +1,177 @@
+/* Customer sales: every customer on one line of the financial year, and what the
+   chosen one buys, medicine by medicine, on the same twelve months. The year
+   itself is in sales.css. */
+
+.buyers {
+  --cols: minmax(0, 1fr) minmax(0, 330px) 76px 92px;
+  --cols-wide: minmax(0, 1fr) minmax(0, 580px) 84px 70px 100px;
+  --cols-narrow: minmax(0, 1fr) minmax(0, 310px) 90px;
+}
+
+.buyers .lines-row em {
+  font-style: normal;
+}
+
+.buys-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-top: 4px;
+}
+
+.buys-links:first-child {
+  margin-top: 0;
+}
+
+.buys-year {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+/* The months stay in view above the medicines. */
+.buys-months {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-top: 12px;
+  padding-top: 6px;
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.buys-months small {
+  padding: 2px 0 4px;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.buys-months .is-now {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.buys-months .is-on {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.buys-panel h3 {
+  margin: 14px 0 0;
+}
+
+.buys-panel h3.is-warning {
+  font-weight: 600;
+}
+
+.buys {
+  list-style: none;
+}
+
+.buys li {
+  border-bottom: 1px solid var(--border);
+}
+
+.buys a {
+  display: block;
+  padding: 7px 0 4px;
+  color: inherit;
+}
+
+.buys-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.buys-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.buys-name > small {
+  flex: none;
+}
+
+.sold-panel .buys a:hover {
+  text-decoration: none;
+}
+
+.buys a:hover .buys-name > span {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.buys .buys-year {
+  margin-top: 3px;
+}
+
+.buys .buys-year > span {
+  display: grid;
+  grid-template-rows: 18px 17px;
+  justify-items: center;
+  align-items: end;
+  border-left: 1px solid transparent;
+}
+
+.buys .buys-year > span:nth-child(3n + 4) {
+  border-left-color: var(--border);
+}
+
+.buys i {
+  width: calc(100% - 6px);
+  border-radius: 2px 2px 0 0;
+  background: var(--bar);
+}
+
+.buys .is-stopped {
+  --bar: color-mix(in srgb, var(--warning) 42%, var(--surface));
+}
+
+.buys small {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  line-height: 17px;
+}
+
+.buys .is-current i {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--bar) 0 2px,
+    color-mix(in srgb, var(--bar) 45%, var(--surface)) 2px 4px
+  );
+}
+
+.buys .has-period .buys-year > span:not(.is-on) i {
+  background: var(--chart-later);
+  opacity: 0.55;
+}
+
+.buys .has-period .is-on i {
+  background: var(--chart-sold);
+}
+
+.buys .has-period .is-on small {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.buys-more {
+  margin-top: 10px;
+}
+
+/* Touch */
+@media (max-width: 1023px) {
+  .buys-more {
+    min-height: 44px;
+  }
+
+  .buys-links a {
+    min-height: 44px;
+    margin: 0;
+  }
+}

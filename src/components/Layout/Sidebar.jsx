@@ -1,144 +1,98 @@
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import {
-  Activity,
-  ReceiptText,
-  Pill,
-  BarChart3,
-  Layers,
-  Truck,
-  Building2,
-  Landmark,
-  Gift,
-  X,
-  LogOut,
-  Sun,
-  Moon,
-} from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { LogOut, Moon, PanelLeft, Sun } from "lucide-react";
 import BrandLogo from "../BrandLogo";
 import AppVersion from "../AppVersion";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
+import { NAV_GROUPS, findActiveNav, navTarget } from "./navigation";
 
-const navItems = [
-  { to: "/", label: "Dashboard", icon: Activity, end: true },
-  { to: "/invoices", label: "Invoices", icon: ReceiptText, invoiceTab: "sale" },
-  { to: "/inventory", label: "Inventory", icon: Pill },
-  { to: "/product-sales", label: "Product Sales", icon: BarChart3 },
-  { to: "/customer-product-sales", label: "Customer Sales", icon: Layers },
-  {
-    to: "/invoices",
-    label: "Purchases",
-    icon: Truck,
-    invoiceTab: "purchase",
-  },
-  { to: "/customers", label: "Customers", icon: Building2 },
-  { to: "/gst-returns", label: "GST Returns", icon: Landmark },
-  { to: "/customer-services", label: "Customer Services", icon: Gift },
-];
+export function ThemeButton() {
+  const { toggleTheme, isDark } = useTheme();
+  const label = isDark ? "Use light theme" : "Use dark theme";
+  return (
+    <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={label} title={label}>
+      {isDark ? <Sun size={18} /> : <Moon size={18} />}
+    </button>
+  );
+}
 
-export default function Sidebar({ isOpen = false, onClose }) {
+export function NavLinks({ folded = false, replace = false }) {
+  const active = findActiveNav(useLocation());
+
+  return NAV_GROUPS.map(({ title, items }) => (
+    <div className="nav-group" key={title}>
+      <h2>{title}</h2>
+      {items.map((item) => {
+        const Icon = item.icon;
+        const current = active?.label === item.label;
+        return (
+          <Link
+            key={item.label}
+            to={navTarget(item)}
+            className={`nav-item${current ? " is-active" : ""}`}
+            aria-current={current ? "page" : undefined}
+            aria-label={item.label}
+            title={folded ? item.label : undefined}
+            replace={replace}
+          >
+            <Icon size={18} aria-hidden="true" />
+            <span>{item.label}</span>
+          </Link>
+        );
+      })}
+    </div>
+  ));
+}
+
+export function Account() {
   const { user, logout } = useAuth();
-  const { theme, toggleTheme, isDark } = useTheme();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const activeInvoiceTab =
-    new URLSearchParams(location.search).get("type") === "purchase"
-      ? "purchase"
-      : "sale";
-
-  const handleLogout = () => {
-    logout();
-    onClose?.();
-    navigate("/login");
-  };
-
-  const userName = user?.name || user?.username || "Admin User";
-  const userInitials = userName.substring(0, 2).toUpperCase();
+  const name = user?.name || user?.username || "";
 
   return (
-    <aside className={`sidebar${isOpen ? " sidebar-open" : ""}`}>
-      <div className="sidebar-brand">
-        <div className="sidebar-logo">
-          <BrandLogo size={36} />
-          <div className="sidebar-logo-text">
-            <h1>Abros Healthcare</h1>
-          </div>
-        </div>
-        <button
-          type="button"
-          className="sidebar-close-btn"
-          onClick={onClose}
-          aria-label="Close menu"
-        >
-          <X size={18} />
-        </button>
-      </div>
+    <div className="nav-account">
+      <span className="nav-account-name">{name}</span>
+      <button
+        type="button"
+        className="icon-btn"
+        onClick={logout}
+        aria-label="Sign out"
+        title="Sign out"
+      >
+        <LogOut size={17} />
+      </button>
+    </div>
+  );
+}
 
-      <nav className="sidebar-nav">
-        {navItems.map(({ to, label, icon: Icon, end, invoiceTab }) => {
-          const linkTo =
-            invoiceTab === "purchase"
-              ? { pathname: to, search: "?type=purchase" }
-              : invoiceTab === "sale"
-                ? { pathname: to, search: "" }
-                : to;
-          const isActive = invoiceTab
-            ? (location.pathname === to || location.pathname.startsWith(`${to}/`)) &&
-              activeInvoiceTab === invoiceTab
-            : undefined;
+export default function Sidebar({ folded, onFold }) {
+  const foldLabel = folded ? "Open the menu" : "Fold the menu";
 
-          return (
-            <NavLink
-              key={label}
-              to={linkTo}
-              end={end}
-              className={({ isActive: navActive }) =>
-                `nav-link${(invoiceTab ? isActive : navActive) ? " active" : ""}`
-              }
-              onClick={onClose}
-            >
-              <Icon size={18} strokeWidth={2} />
-              <span>{label}</span>
-            </NavLink>
-          );
-        })}
+  return (
+    <aside className="rail">
+      <Link to="/" className="rail-brand" aria-label="Abros Healthcare, Dashboard">
+        <BrandLogo size={24} />
+        <b>Abros Healthcare</b>
+      </Link>
+      <nav className="rail-nav" aria-label="Main">
+        <NavLinks folded={folded} />
       </nav>
-
-      <div className="sidebar-footer">
-        <button
-          type="button"
-          className="theme-toggle-btn"
-          onClick={toggleTheme}
-          aria-label="Toggle dark mode"
-        >
-          <div className="theme-toggle-content">
-            {isDark ? <Moon size={16} className="text-teal-400" /> : <Sun size={16} className="text-amber-400" />}
-            <span>{isDark ? "Dark Mode" : "Light Mode"}</span>
-          </div>
-          <span className={`theme-toggle-badge ${isDark ? "is-dark" : "is-light"}`}>
-            {isDark ? "ON" : "OFF"}
-          </span>
-        </button>
-
-        <div className="sidebar-user">
-          <div className="sidebar-user-avatar">{userInitials}</div>
-          <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            <div style={{ lineHeight: 1.2 }}>{userName}</div>
-            <span style={{ fontSize: "0.72rem", color: "#64748b", fontWeight: 400 }}>
-              Administrator
-            </span>
-          </div>
+      <div className="rail-foot">
+        <Account />
+        <div className="rail-tools">
+          {onFold && (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onFold}
+              aria-label={foldLabel}
+              aria-expanded={!folded}
+              title={foldLabel}
+            >
+              <PanelLeft size={18} />
+            </button>
+          )}
+          <ThemeButton />
         </div>
-
-        <button
-          type="button"
-          className="sidebar-logout-btn"
-          onClick={handleLogout}
-        >
-          <LogOut size={15} />
-          Sign Out
-        </button>
-
         <AppVersion />
       </div>
     </aside>
