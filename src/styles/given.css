@@ -1,0 +1,466 @@
+/* Customer services: what was given to customers outside of a bill. */
+
+.given {
+  --cols: 28px minmax(0, 1fr) minmax(0, 1.15fr) 96px;
+  --cols-wide: 28px minmax(0, 1fr) minmax(0, 1.5fr) 110px;
+  --cols-narrow: 28px minmax(0, 1fr) minmax(0, 1fr) 96px;
+}
+
+/* The lock */
+.given-lock {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  width: min(100%, 320px);
+  min-height: min(560px, calc(100dvh - 180px));
+  margin-inline: auto;
+}
+
+.given-lock svg {
+  color: var(--primary);
+}
+
+.given-lock h1 {
+  margin-top: 8px;
+  font-size: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.given-lock .field {
+  margin-top: 16px;
+}
+
+.given-lock .field input {
+  width: 100%;
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+.given-lock [aria-invalid="true"] {
+  border-color: var(--danger) !important;
+  background-color: var(--danger-bg) !important;
+}
+
+.given-lock .btn {
+  justify-content: center;
+  height: 44px;
+  margin-top: 10px;
+}
+
+.given-tools {
+  display: flex;
+  gap: 12px;
+}
+
+/* All of it, and the years under each other */
+.given .lines-total {
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 470px);
+  align-items: start;
+  padding-bottom: 16px;
+}
+
+.given .lines-total .muted {
+  max-width: 220px;
+  text-wrap: balance;
+}
+
+.given .lines-total .text-btn {
+  margin-top: 4px;
+}
+
+/* The longest sum decides where all the months begin. */
+.given-years {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 16px;
+}
+
+.given-year {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.given-year:not(:first-child, .is-names) {
+  margin-top: 8px;
+}
+
+.given-year button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.given-year button:disabled {
+  cursor: default;
+}
+
+.given-sum {
+  display: grid;
+  align-content: end;
+  padding: 0 0 4px;
+  text-align: left;
+}
+
+.given-sum span {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.given-sum b {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.given-sum:not(:disabled):hover b,
+.given-sum[aria-pressed="true"] b {
+  color: var(--primary);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.given-months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  height: 50px;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.is-single .given-months {
+  height: 92px;
+}
+
+/* The gaps belong to the bars, so there is no dead space between two of them. */
+.given-year .given-month {
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+  padding: 0 3px;
+  border-inline: 1px solid transparent;
+}
+
+.given-year .given-month:nth-child(3n + 1) {
+  border-left-color: var(--border);
+}
+
+.given-year .given-month:last-child {
+  border-right-color: var(--border);
+}
+
+.given-month i {
+  width: 100%;
+  min-height: 3px;
+  border-radius: 2px 2px 0 0;
+  background: var(--chart-sold);
+  transition:
+    height var(--fast) var(--ease),
+    background-color var(--fast);
+}
+
+.has-period .given-month i {
+  background: var(--chart-later);
+  opacity: 0.55;
+}
+
+.has-period .given-month.is-on i {
+  background: var(--chart-sold);
+  opacity: 1;
+}
+
+.given-month:not(:disabled):hover i {
+  background: var(--primary-hover);
+  opacity: 1;
+}
+
+.is-names .given-months {
+  grid-column: 2;
+  height: auto;
+  border: 0;
+}
+
+.is-names small {
+  padding-top: 4px;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.is-names .is-on {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* The entries. Headings are on the same columns. */
+.ledger-tally {
+  margin-right: auto;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.given-heading {
+  display: grid;
+  grid-template-columns: var(--cols);
+  align-items: end;
+  gap: 0 16px;
+}
+
+.given .lines-rows .given-heading {
+  height: 42px;
+  padding-bottom: 5px;
+  border-bottom-color: var(--border-strong);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.given-heading .given-day {
+  display: none;
+}
+
+.given-first,
+.given-heading .lines-name {
+  grid-column: 1 / 3;
+}
+
+.given-heading .lines-name {
+  overflow: hidden;
+  color: var(--text-main);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.given-heading b {
+  font-weight: 500;
+}
+
+.ledger.given .lines-row {
+  height: 44px;
+}
+
+.given .lines-row b,
+.lines-row .given-remarks {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.given-day,
+.given-date {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.given .lines-row .lines-name small {
+  display: none;
+}
+
+/* The chosen entry */
+.given-text {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.record h3.given-all {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.given-all b {
+  font-weight: 600;
+}
+
+.given-own {
+  list-style: none;
+}
+
+.given-own li {
+  border-bottom: 1px solid var(--border);
+}
+
+.given-own button {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) auto;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.given-own button > :nth-child(2) {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.given-own b {
+  font-weight: 500;
+}
+
+.given-own [aria-current] {
+  background: var(--primary-light);
+  box-shadow:
+    -10px 0 0 var(--primary-light),
+    10px 0 0 var(--primary-light);
+}
+
+.given-own [aria-current] b {
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .given-own button:hover > :nth-child(2) {
+    color: var(--primary);
+  }
+}
+
+.given-panel .pairs {
+  margin-top: 6px;
+}
+
+.given .record-hint {
+  margin-top: 6px;
+}
+
+@container ledger (min-width: 960px) {
+  .given-heading {
+    grid-template-columns: var(--cols-wide);
+    gap: 0 22px;
+  }
+}
+
+@container ledger (max-width: 719px) {
+  .given .lines-total {
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, 400px);
+  }
+
+  .given .lines-total .muted {
+    max-width: 165px;
+  }
+
+  .is-names small {
+    font-size: 0.75rem;
+  }
+
+  .given-heading {
+    grid-template-columns: var(--cols-narrow);
+  }
+}
+
+/* The years go under the total, and each year's sum above its months. */
+@container ledger (max-width: 579px) {
+  .given .lines-total {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .given .lines-total .muted {
+    max-width: none;
+  }
+
+  .given-years {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .given-year:not(:first-child, .is-names) {
+    margin-top: 0;
+  }
+
+  .given-sum {
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .is-names .given-months {
+    grid-column: 1;
+  }
+
+  .is-names small {
+    font-size: 0.8125rem;
+  }
+}
+
+/* The remarks go under the name. */
+@container ledger (max-width: 559px) {
+  .given .lines-axis,
+  .given .given-remarks {
+    display: none;
+  }
+
+  .given .lines-row .lines-name small {
+    display: block;
+  }
+
+  .given-heading,
+  .ledger.given .lines-row {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 0 8px;
+  }
+
+  .ledger.given .lines-row {
+    height: auto;
+    min-height: 60px;
+    padding: 9px 0;
+  }
+
+  .by-customer .lines-row .given-day {
+    display: none;
+  }
+
+  .ledger.given.by-customer .lines-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+/* Touch */
+@media (max-width: 1023px) {
+  .given-tools .btn {
+    min-width: 44px;
+  }
+
+  .given .text-btn,
+  .given-sum {
+    min-height: 44px;
+  }
+
+  .given-months {
+    height: 46px;
+  }
+
+  .given-own button {
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 767px) {
+  .given-tools {
+    gap: 8px;
+  }
+
+  .given-tools .btn {
+    justify-content: center;
+    padding: 0;
+  }
+}

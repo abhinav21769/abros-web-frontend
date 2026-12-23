@@ -1,3 +1,4 @@
+import { parseDlNumbers } from "./dlNumbers";
 import {
   findBatch,
   getAvailableStockForLine,
@@ -125,8 +126,8 @@ export function validateCustomerForm(form) {
   );
   if (gstinError) errors.gstin = gstinError;
 
-  if (form.dlNo?.trim() && form.dlNo.trim().length < 3) {
-    errors.dlNo = "Drug license number must be at least 3 characters.";
+  if (parseDlNumbers(form.dlNos).some((number) => number.length < 3)) {
+    errors.dlNos = "Each drug license number must be at least 3 characters.";
   }
 
   return errors;
@@ -163,7 +164,7 @@ export function validateMedicineForm(form, { isEditing = false } = {}) {
   if (form.quantity !== "" && form.quantity != null) {
     const qty = Number(form.quantity);
     if (!Number.isFinite(qty) || qty < 0 || !Number.isInteger(qty)) {
-      errors.quantity = "Quantity must be a whole number of 0 or more.";
+      errors.quantity = "Number of units must be a whole number of 0 or more.";
     }
   }
 
@@ -214,7 +215,7 @@ export function validateBatchForm(form, { existingBatches = [], excludeIndex = -
     errors.rate = "Rate cannot be greater than MRP.";
   }
 
-  const quantityError = integerAtLeast(form.quantity, "Quantity", 0);
+  const quantityError = integerAtLeast(form.quantity, "Number of units", 0);
   if (quantityError) errors.quantity = quantityError;
 
   return errors;

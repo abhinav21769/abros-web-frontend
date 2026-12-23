@@ -1,16 +1,29 @@
 const IST = "Asia/Kolkata";
 
+// Building a formatter is slow, and long lists read thousands of dates.
+const formatters = new Map();
+
+function calendarFormatter(timeZone) {
+  if (!formatters.has(timeZone)) {
+    formatters.set(
+      timeZone,
+      new Intl.DateTimeFormat("en-CA", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }),
+    );
+  }
+  return formatters.get(timeZone);
+}
+
 export function getCalendarParts(value, timeZone = IST) {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
 
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
+  const parts = calendarFormatter(timeZone).formatToParts(date);
 
   const get = (type) => parts.find((part) => part.type === type)?.value;
   return {
@@ -18,12 +31,6 @@ export function getCalendarParts(value, timeZone = IST) {
     month: get("month"),
     day: get("day"),
   };
-}
-
-export function getInvoiceMonthNumber(value) {
-  const parts = getCalendarParts(value);
-  if (!parts) return null;
-  return Number(parts.month);
 }
 
 export function getTodayDateInputValue() {

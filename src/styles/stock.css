@@ -1,0 +1,176 @@
+/* Inventory: every medicine, and its batches on one shared line of expiry dates. */
+
+.stock {
+  --cols: minmax(0, 1fr) minmax(0, 330px) 84px 78px;
+  --cols-wide: minmax(0, 1fr) minmax(0, 560px) 90px 84px 84px;
+  --cols-narrow: minmax(0, 1fr) minmax(0, 300px) 74px;
+  --near-wash: color-mix(in srgb, var(--chart-near) 13%, transparent);
+  --key: var(--chart-near);
+}
+
+.stock dt.is-expired {
+  --key: var(--chart-expired);
+}
+
+/* The line */
+.line {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+}
+
+.line-past,
+.line-ahead {
+  position: relative;
+  display: block;
+}
+
+.line-ahead {
+  border-left: 1px solid var(--border-strong);
+}
+
+.line-near {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--near-wash);
+}
+
+.line-year {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--border);
+}
+
+.line i {
+  position: absolute;
+  bottom: 0;
+  width: 8px;
+  margin-left: -4px;
+  border-radius: 2px 2px 0 0;
+  background: var(--chart-later);
+  box-shadow: 0 0 0 1px var(--bg);
+}
+
+.line-past i {
+  left: 50%;
+}
+
+.line i.is-near {
+  background: var(--chart-near);
+}
+
+.line i.is-expired {
+  background: var(--chart-expired);
+}
+
+.lines-total .line i {
+  width: 7px;
+  margin-left: -3.5px;
+  box-shadow: none;
+}
+
+.lines-axis .line-past,
+.lines-axis .line-ahead {
+  display: flex;
+  align-items: center;
+  border: 0;
+}
+
+.lines-axis small.is-mark {
+  transform: translateX(-50%);
+}
+
+.lines-row small.is-expired {
+  color: var(--danger);
+}
+
+.lines-row small.is-low {
+  color: var(--warning);
+}
+
+/* The chosen medicine */
+.stock-batches,
+.stock-moves {
+  list-style: none;
+}
+
+.stock-batches li {
+  position: relative;
+  padding: 10px 40px 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.stock-batches p:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.stock-batches .code {
+  color: var(--text-main);
+}
+
+.stock-batches b {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.stock-batches em {
+  color: var(--primary);
+  font-size: 0.8125rem;
+  font-style: normal;
+  font-weight: 500;
+}
+
+.stock-expiry::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 2px;
+  background: var(--chart-later);
+}
+
+.stock-expiry.is-near::before {
+  background: var(--chart-near);
+}
+
+.stock-expiry.is-expired {
+  color: var(--danger);
+}
+
+.stock-expiry.is-expired::before {
+  background: var(--chart-expired);
+}
+
+.stock-batches .muted {
+  font-size: 0.8125rem;
+}
+
+.stock-batches .icon-btn {
+  position: absolute;
+  top: 6px;
+  right: -8px;
+}
+
+.stock-moves li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  padding: 6px 0;
+}
+
+.stock-moves b {
+  font-weight: 600;
+}
+
+.stock-moves + .pairs {
+  margin-top: 16px;
+}
+
+@container ledger (min-width: 960px) {
+  .lines-row .line i {
+    width: 10px;
+    margin-left: -5px;
+  }
+}

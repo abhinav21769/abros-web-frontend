@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import {
+  canEmbedPdf,
   ensurePdfBlob,
   isMobileBrowser,
   openPdfBlobInNewTab,
@@ -219,13 +220,15 @@ function buildPdfTableRows(invoice) {
   });
 }
 
+const PDF_VALUE_MAX_WIDTH = 120;
+
 function drawPdfLabelValue(doc, label, value, x, y, labelWidth = 24) {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8);
   doc.text(label, x, y);
   doc.setFont("helvetica", "normal");
   doc.text(String(value || ""), x + labelWidth, y, {
-    maxWidth: 120,
+    maxWidth: PDF_VALUE_MAX_WIDTH,
   });
 }
 
@@ -374,7 +377,12 @@ function drawInvoiceCopy(doc, invoice, options) {
     valueMaxWidth,
   );
   const addressBlockHeight = Math.max(addressLines.length * 3.2, 3.2);
-  const receiverContentHeight = rowGap + addressBlockHeight + rowGap * 3 + 2;
+  // Several licences can wrap, so the box grows by the extra lines.
+  doc.setFontSize(8);
+  const dlLines = doc.splitTextToSize(displayOrDash(receiver.dlNo), PDF_VALUE_MAX_WIDTH);
+  const dlExtraHeight = (dlLines.length - 1) * 3.3;
+  const receiverContentHeight =
+    rowGap + addressBlockHeight + rowGap * 3 + dlExtraHeight + 2;
   const receiverHeight = receiverHeaderHeight + receiverContentHeight;
 
   doc.rect(margin, receiverTop, contentWidth, receiverHeight);
@@ -425,7 +433,7 @@ function drawInvoiceCopy(doc, invoice, options) {
     textY,
     labelWidth,
   );
-  textY += rowGap;
+  textY += rowGap + dlExtraHeight;
   drawPdfLabelValue(
     doc,
     "GSTIN:",
@@ -621,6 +629,14 @@ export async function downloadInvoicePdf(invoice) {
 
 export async function printInvoicePdf(invoice) {
   const blob = await generateInvoicePdfBlob(invoice);
+
+  // Android cannot show a PDF in a tab or an iframe, so a blob tab opens
+  // blank and the iframe has nothing to print. Print the pages directly.
+  if (!canEmbedPdf()) {
+    const { printPdfBlobAsCanvas } = await import("./pdfCanvas");
+    await printPdfBlobAsCanvas(blob);
+    return { method: "print" };
+  }
 
   if (isMobileBrowser()) {
     openPdfBlobInNewTab(blob);

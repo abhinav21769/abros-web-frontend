@@ -1,0 +1,956 @@
+/* The page a bill is written on, and the picker it is written with. */
+
+/* Picker: a field you type into, with a list below it */
+.picker {
+  position: relative;
+  min-width: 0;
+}
+
+.picker input {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+
+.picker ul {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(720px, calc(100vw - 48px));
+  max-height: 336px;
+  padding: 5px;
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.875rem;
+  list-style: none;
+  scroll-margin-block: 84px;
+}
+
+.picker li {
+  display: grid;
+  gap: 18px;
+  align-items: baseline;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.picker-customer li {
+  grid-template-columns: minmax(200px, 1fr) 100px 190px;
+}
+
+.picker-medicine li {
+  grid-template-columns: minmax(200px, 1fr) 124px 90px 104px 116px;
+}
+
+.picker li b {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+/* The row Enter will pick: the top match until the arrow keys move it. */
+.picker li.is-active {
+  background: var(--primary-light);
+}
+
+.picker li.is-empty {
+  display: block;
+  cursor: default;
+}
+
+.picker .is-near,
+.bill-line-facts .is-near {
+  color: var(--warning);
+}
+
+.picker .is-expired,
+.bill-page .is-expired {
+  color: var(--danger);
+}
+
+/* Page frame */
+.shell.is-billing .shell-stage {
+  padding: 0;
+}
+
+.shell.is-billing .shell-main {
+  max-width: none;
+}
+
+.bill-loading {
+  min-height: 100vh;
+}
+
+.bill-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 62px;
+  padding: 0 24px 0 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.bill-top h1 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.bill-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+/* Only where the summary beside the lines does not show it already. */
+.bill-top-total {
+  display: none;
+  margin-right: 8px;
+  color: var(--text-muted);
+}
+
+.bill-top-total b {
+  margin-left: 5px;
+  color: var(--text-main);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.bill-page kbd {
+  font: 500 0.75rem/1 var(--font-code);
+}
+
+.bill-page .btn kbd {
+  margin-left: 4px;
+  opacity: 0.75;
+}
+
+.bill-problem,
+.bill-error {
+  color: var(--danger);
+  font-weight: 500;
+}
+
+.bill-problem {
+  margin-right: 10px;
+}
+
+.bill-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 284px;
+  min-height: calc(100vh - 62px);
+}
+
+.bill-sheet {
+  min-width: 0;
+  max-width: 1640px;
+  /* Room for the medicine list under the last line of a long bill. */
+  padding: 22px 24px 360px;
+}
+
+/* Fields */
+.field {
+  min-width: 0;
+}
+
+.field > span:first-child,
+.field > label > span:first-child,
+.field legend {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.field input:not([type="radio"]),
+.field select,
+.field textarea,
+.bill-medicine input {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--text-main);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: border-color var(--fast);
+}
+
+.field select {
+  padding-right: 26px;
+  background-position: right 7px center;
+  background-size: 14px;
+}
+
+.field textarea {
+  height: auto;
+  min-height: 36px;
+  padding-block: 7px;
+  resize: vertical;
+  field-sizing: content;
+}
+
+.bill-page input::placeholder,
+.bill-page textarea::placeholder {
+  color: var(--text-light);
+  font-weight: 400;
+}
+
+.field input:not([type="radio"]):hover,
+.field select:hover,
+.bill-medicine input:hover {
+  border-color: var(--text-light);
+}
+
+.field input:not([type="radio"]):focus,
+.field select:focus,
+.field textarea:focus,
+.bill-medicine input:focus {
+  border-color: var(--primary);
+  outline: 2px solid var(--primary);
+  outline-offset: -1px;
+  box-shadow: none;
+}
+
+.bill-page [aria-invalid="true"] {
+  border-color: var(--danger) !important;
+  background-color: var(--danger-bg) !important;
+}
+
+.bill-page input[type="number"] {
+  appearance: textfield;
+}
+
+.bill-page input[type="number"]::-webkit-inner-spin-button,
+.bill-page input[type="number"]::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+/* Bill number, date, status */
+.bill-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 172px));
+  gap: 12px 14px;
+}
+
+/* Who it is for: the name is the bill's own headline */
+.bill-party {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px 24px;
+  align-items: start;
+  margin: 22px 0 26px;
+}
+
+.bill-party.is-supplier {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.bill-party .is-name input {
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-strong);
+  border-radius: 0;
+  background-color: transparent;
+  font-size: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.bill-party .is-name input:focus {
+  outline: 0;
+  border-bottom-color: var(--primary);
+  box-shadow: inset 0 -1px 0 var(--primary);
+}
+
+.bill-party .is-name [aria-invalid="true"] {
+  background-color: transparent !important;
+  box-shadow: inset 0 -1px 0 var(--danger);
+}
+
+.bill-party .is-name > p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin-top: 6px;
+  font-size: 0.8125rem;
+}
+
+.bill-party.is-supplier .is-name {
+  grid-column: 1 / -1;
+}
+
+.bill-party.is-supplier .is-address {
+  grid-column: span 2;
+}
+
+.bill-page .form-note {
+  margin: -8px 0 26px;
+}
+
+.bill-toggle {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.bill-toggle label {
+  position: relative;
+  cursor: pointer;
+}
+
+.bill-toggle input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.bill-toggle span {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  padding: 0 18px;
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.bill-toggle input:checked + span {
+  background: var(--primary);
+  color: var(--text-inverse);
+}
+
+.bill-toggle input:focus-visible + span {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Lines */
+.bill-columns {
+  display: grid;
+  grid-template-columns:
+    minmax(148px, 1fr) 106px 66px 58px 50px 54px 62px 78px 92px
+    28px;
+  gap: 4px;
+  align-items: center;
+  padding: 0 6px;
+}
+
+.bill-line-head {
+  padding-block: 6px;
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.bill-line-head span {
+  padding-inline: 8px;
+}
+
+.bill-line-head .is-num {
+  text-align: right;
+}
+
+.bill-line-head span:last-child {
+  padding-right: 0;
+}
+
+.bill-line {
+  padding-block: 7px;
+  border-bottom: 1px solid var(--border);
+  scroll-margin-block: 80px;
+}
+
+.bill-line.is-active {
+  background: color-mix(in srgb, var(--primary-light) 55%, var(--bg));
+}
+
+/* On a wide screen the head above names the columns. */
+.bill-line .field > span:first-child,
+.bill-line .bill-amount > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.bill-line .field > span:first-child {
+  margin: 0;
+}
+
+.bill-line .field input,
+.bill-line .field select,
+.bill-medicine input {
+  padding-inline: 8px;
+}
+
+.bill-line:not(.is-active) .field input:not(:hover),
+.bill-line:not(.is-active) .field select:not(:hover),
+.bill-line:not(.is-active) .bill-medicine input:not(:hover) {
+  border-color: transparent;
+  background-color: transparent;
+}
+
+.bill-line .is-num input {
+  text-align: right;
+}
+
+.bill-line .is-gst select {
+  padding-right: 20px;
+  background-position: right 5px center;
+}
+
+.bill-line input[readonly] {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--text-muted);
+}
+
+.bill-line select:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.bill-medicine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bill-medicine .picker {
+  flex: 1;
+}
+
+.bill-medicine input {
+  font-weight: 600;
+}
+
+.bill-medicine .text-btn {
+  flex: none;
+  gap: 3px;
+}
+
+.bill-batch {
+  position: relative;
+  display: block;
+}
+
+.bill-batch > span {
+  position: absolute;
+  inset: 0 22px 0 9px;
+  z-index: 1;
+  overflow: hidden;
+  font: 500 0.8125rem/36px var(--font-code);
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.bill-batch select {
+  color: transparent;
+}
+
+.bill-amount {
+  font-weight: 600;
+  text-align: right;
+}
+
+.bill-remove {
+  width: 28px;
+  height: 28px;
+}
+
+.bill-line-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  padding: 5px 14px 2px;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.bill-line .bill-error {
+  padding: 4px 14px 0;
+  font-size: 0.8125rem;
+}
+
+.bill-shelf {
+  max-width: 620px;
+  padding: 10px 14px 8px;
+}
+
+.bill-shelf h3 {
+  margin-bottom: 2px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+button.shelf-row {
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bill-shelf .shelf-axis {
+  margin-inline: 84px 94px;
+}
+
+.bill-shelf .shelf-row {
+  padding-inline: 6px;
+}
+
+.bill-shelf .shelf-track {
+  background: var(--surface);
+}
+
+button.shelf-row:hover:not(:disabled) {
+  background: var(--surface);
+}
+
+button.shelf-row[aria-pressed="true"] {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--primary);
+  font-weight: 600;
+}
+
+button.shelf-row:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.bill-add {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 16px;
+  font-size: 0.8125rem;
+}
+
+.bill-add .text-btn {
+  gap: 5px;
+}
+
+.bill-add kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+}
+
+/* Summary */
+.bill-summary {
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  padding: 22px 22px 40px;
+}
+
+@media (min-width: 1180px) {
+  .bill-summary {
+    position: sticky;
+    top: 62px;
+    align-self: start;
+    height: calc(100vh - 62px);
+    overflow-y: auto;
+  }
+}
+
+.bill-summary section + section {
+  margin-top: 28px;
+}
+
+.bill-summary h2 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.bill-summary .figure {
+  margin-bottom: 6px;
+}
+
+.bill-summary .pairs dt {
+  flex: 1;
+  min-width: 0;
+}
+
+.bill-summary .pairs dt .code {
+  display: block;
+}
+
+.bill-summary .pairs dt:has(.code) {
+  color: var(--text-main);
+}
+
+.bill-summary .pairs dt .code {
+  color: var(--text-muted);
+}
+
+/* The question before unsaved work is thrown away */
+.ask {
+  width: min(400px, calc(100vw - 32px));
+  margin: 22vh auto 0;
+  padding: 22px 24px 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+}
+
+.ask h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.ask p {
+  margin: 6px 0 20px;
+  color: var(--text-muted);
+}
+
+.ask-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* The lines need the width more than the summary does. */
+@media (max-width: 1179px) {
+  .bill-body {
+    display: block;
+  }
+
+  .bill-top-total {
+    display: block;
+  }
+
+  .bill-sheet {
+    max-width: none;
+    padding-bottom: 28px;
+  }
+
+  .bill-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 28px 40px;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+    padding-inline: 28px;
+  }
+
+  .bill-summary section + section {
+    margin-top: 0;
+  }
+}
+
+/* Each line becomes a card; only the one being filled in is open. */
+@media (max-width: 899px) {
+  .bill-top {
+    padding-inline: 12px;
+  }
+
+  .bill-sheet {
+    padding: 16px 16px 24px;
+  }
+
+  .bill-facts {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .bill-party,
+  .bill-party.is-supplier {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 20px 0;
+  }
+
+  .bill-party.is-supplier .is-address {
+    grid-column: auto;
+  }
+
+  .bill-toggle {
+    display: grid;
+  }
+
+  .bill-toggle span {
+    height: 42px;
+  }
+
+  .field input:not([type="radio"]),
+  .field select,
+  .bill-medicine input {
+    height: 44px;
+    /* Smaller text makes iPhones zoom in on the field. */
+    font-size: 1rem;
+  }
+
+  .field textarea {
+    font-size: 1rem;
+  }
+
+  .bill-batch > span {
+    line-height: 44px;
+  }
+
+  .bill-lines {
+    display: grid;
+    gap: 8px;
+  }
+
+  .bill-line,
+  .bill-line.is-active {
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+
+  .bill-line.is-active {
+    padding: 12px;
+    border-color: var(--border-strong);
+  }
+
+  .bill-line-fields {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 12px 10px;
+    align-items: end;
+    padding: 0;
+  }
+
+  .bill-line .field > span:first-child,
+  .bill-line .bill-amount > span {
+    position: static;
+    width: auto;
+    height: auto;
+    margin-bottom: 4px;
+    clip-path: none;
+  }
+
+  .bill-medicine {
+    grid-column: 1 / -1;
+  }
+
+  .bill-line-fields:has(.icon-btn) .bill-medicine {
+    grid-column: 1 / 11;
+  }
+
+  .bill-line .bill-remove {
+    grid-column: 11 / -1;
+    grid-row: 1;
+    width: 44px;
+    height: 44px;
+    justify-self: end;
+  }
+
+  .bill-line .bill-remove:not(.icon-btn) {
+    display: none;
+  }
+
+  .bill-line .is-batch {
+    grid-column: span 7;
+  }
+
+  .bill-line .is-hsn {
+    grid-column: span 5;
+  }
+
+  .bill-line .is-num,
+  .bill-line .is-gst {
+    grid-column: span 4;
+  }
+
+  .bill-line .is-price {
+    grid-column: span 4;
+  }
+
+  .bill-line .is-num input {
+    text-align: left;
+  }
+
+  .bill-amount {
+    grid-column: span 4;
+    font-size: 1rem;
+  }
+
+  .bill-line .bill-amount > span {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  .bill-amount output {
+    display: block;
+    line-height: 44px;
+  }
+
+  .bill-line-facts,
+  .bill-line .bill-error {
+    padding: 10px 0 0;
+  }
+
+  .bill-line.is-shut .bill-error {
+    padding: 0 14px 10px;
+  }
+
+  .bill-shelf {
+    padding: 14px 0 0;
+  }
+
+  .bill-shelf .shelf-row {
+    min-height: 44px;
+  }
+
+  .bill-shelf .shelf-track {
+    background: var(--bg);
+  }
+
+  .bill-line-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    width: 100%;
+    min-height: 60px;
+    padding: 8px 14px;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .bill-line-summary b,
+  .bill-line-summary small {
+    display: block;
+  }
+
+  .bill-line-summary small {
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+  }
+
+  .bill-line-summary .row-num {
+    font-weight: 600;
+  }
+
+  .bill-add {
+    padding: 0 2px;
+  }
+
+  .bill-summary {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px 16px 28px;
+  }
+
+  .bill-paybar {
+    position: sticky;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 14px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--border-strong);
+    background: var(--surface);
+  }
+
+  .bill-paybar .bill-problem {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.8125rem;
+  }
+
+  .bill-paybar small {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+  }
+
+  .bill-paybar b {
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .bill-paybar .btn {
+    min-height: 46px;
+    padding-inline: 22px;
+  }
+
+  .picker ul {
+    width: 100%;
+    max-width: none;
+    max-height: min(336px, 44vh);
+  }
+
+  .bill-medicine .picker ul {
+    width: calc(100vw - 58px);
+  }
+
+  .picker li {
+    grid-template-columns: 1fr auto !important;
+    gap: 2px 12px;
+    padding: 10px;
+  }
+
+  .picker li b {
+    grid-column: 1 / -1;
+    font-size: 0.9375rem;
+  }
+
+  .picker li span:nth-of-type(even) {
+    text-align: right;
+  }
+}
+
+/* Tablets have room for a line in two rows and the payment beside the name. */
+@media (min-width: 600px) and (max-width: 899px) {
+  .bill-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .bill-party {
+    grid-template-columns: minmax(0, 1fr) 220px;
+  }
+
+  .bill-party.is-supplier {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bill-line .is-batch,
+  .bill-line .is-hsn,
+  .bill-line .is-gst,
+  .bill-line .is-price {
+    grid-column: span 3;
+  }
+
+  .bill-line .is-num:not(.is-price) {
+    grid-column: span 2;
+  }
+
+  .bill-amount {
+    grid-column: span 6;
+  }
+}

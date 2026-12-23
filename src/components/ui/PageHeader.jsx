@@ -6,7 +6,7 @@ export default function PageHeader({ title, heading, action }) {
   return (
     <FadeIn className="page-header" delay={0.02}>
       <div className="page-header-row">
-        {displayHeading && <h2>{displayHeading}</h2>}
+        {displayHeading && <h1>{displayHeading}</h1>}
         {action && <div>{action}</div>}
       </div>
     </FadeIn>

@@ -1,71 +1,146 @@
-import { useEffect, useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
-import { Menu, Sun, Moon } from "lucide-react";
-import Sidebar from "./Sidebar";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, Outlet, useLocation } from "react-router-dom";
+import { Ellipsis, LayoutDashboard, Package, Plus, ReceiptText, Search } from "lucide-react";
+import Sidebar, { Account, NavLinks, ThemeButton } from "./Sidebar";
+import CommandPalette from "./CommandPalette";
+import { findActiveNav, isInvoiceForm } from "./navigation";
+import AppVersion from "../AppVersion";
 import BrandLogo from "../BrandLogo";
-import { useTheme } from "../../context/ThemeContext";
+import DetailPanel from "../DetailPanel";
+import Sheet from "../ui/Sheet";
+import useDetailPanel from "../../hooks/useDetailPanel";
+import useMediaQuery, { PHONE_QUERY } from "../../hooks/useMediaQuery";
 
-export default function AppLayout() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const { toggleTheme, isDark } = useTheme();
-  const location = useLocation();
+const MENU_KEY = "abros_menu";
+const SHORTCUT = /mac|iphone|ipad/i.test(navigator.platform || "") ? "⌘ K" : "Ctrl K";
 
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [location.pathname]);
+// Closing the bill then returns to the page it was started from.
+const FROM_HERE = { fromList: true };
 
-  useEffect(() => {
-    document.body.style.overflow = menuOpen ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [menuOpen]);
+// Search would open on top of a half-filled form and could navigate away from it.
+const isFormOpen = () =>
+  Boolean(document.querySelector(".modal-overlay, .mobile-page, .bill-page"));
+
+function PhoneTabs({ onMore }) {
+  const active = findActiveNav(useLocation())?.label;
+  const tab = (label, to, Icon, name) => (
+    <Link to={to} className={active === label ? "is-active" : ""} aria-current={active === label ? "page" : undefined}>
+      <Icon size={21} aria-hidden="true" />
+      {name}
+    </Link>
+  );
 
   return (
-    <div className="app-layout">
-      <header className="mobile-header">
-        <button
-          type="button"
-          className="mobile-menu-btn"
-          onClick={() => setMenuOpen(true)}
-          aria-label="Open menu"
-        >
-          <Menu size={20} />
-        </button>
+    <nav className="phone-tabs" aria-label="Main">
+      {tab("Dashboard", "/", LayoutDashboard, "Home")}
+      {tab("Invoices", "/invoices", ReceiptText, "Bills")}
+      <Link to="/invoices/new" state={FROM_HERE} className="phone-tab-new">
+        <Plus size={22} aria-hidden="true" />
+        New sale
+      </Link>
+      {tab("Inventory", "/inventory", Package, "Stock")}
+      <button type="button" onClick={onMore}>
+        <Ellipsis size={21} aria-hidden="true" />
+        More
+      </button>
+    </nav>
+  );
+}
 
-        <div className="mobile-header-brand">
-          <div className="mobile-header-logo-glow">
-            <BrandLogo size={28} />
-          </div>
-          <span className="mobile-header-title">Abros Healthcare</span>
-        </div>
+export default function AppLayout() {
+  const location = useLocation();
+  const phone = useMediaQuery(PHONE_QUERY);
+  const roomy = useMediaQuery("(min-width: 1180px)");
+  const [menu, setMenu] = useState(() => localStorage.getItem(MENU_KEY));
+  const { panel, openPanel, closeTop } = useDetailPanel();
+  const searching = panel?.type === "search";
+  // Bumped when a panel changes a bill, so the page underneath reloads its figures.
+  const [dataVersion, setDataVersion] = useState(0);
 
-        <button
-          type="button"
-          className="mobile-menu-btn"
-          onClick={toggleTheme}
-          aria-label="Toggle dark mode"
-        >
-          {isDark ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
+  // Writing a bill takes the whole window: no top bar, and the menu stays folded.
+  const billing = isInvoiceForm(location.pathname);
+  const folded = !phone && (billing || (menu ? menu === "folded" : !roomy));
+  const active = findActiveNav(location);
+  const outlet = useMemo(() => ({ dataVersion }), [dataVersion]);
+  const onChanged = useCallback(() => setDataVersion((n) => n + 1), []);
 
-        <div className="mobile-header-accent-bar" />
-      </header>
+  const toggleMenu = () => {
+    const next = folded ? "open" : "folded";
+    localStorage.setItem(MENU_KEY, next);
+    setMenu(next);
+  };
 
-      {menuOpen && (
-        <button
-          type="button"
-          className="sidebar-overlay"
-          onClick={() => setMenuOpen(false)}
-          aria-label="Close menu"
-        />
-      )}
+  useEffect(() => {
+    const onKey = (e) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "k") return;
+      e.preventDefault();
+      if (searching) closeTop();
+      else if (!isFormOpen()) openPanel("search");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [searching, openPanel, closeTop]);
 
-      <Sidebar isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
+  return (
+    <div className={`shell${folded ? " is-folded" : ""}${billing ? " is-billing" : ""}`}>
+      <a className="skip-link" href="#main">
+        Skip to the page
+      </a>
+      {!phone && <Sidebar folded={folded} onFold={billing ? undefined : toggleMenu} />}
 
-      <main className="main-content">
-        <Outlet />
-      </main>
+      <div className="shell-stage">
+        {!billing && (
+          <header className="shell-top">
+            {phone ? (
+              <Link to="/" className="shell-brand">
+                <BrandLogo size={24} />
+                <b>Abros Healthcare</b>
+              </Link>
+            ) : (
+              active && (
+                <p className="shell-crumb">
+                  {active.group} / <b>{active.label}</b>
+                </p>
+              )
+            )}
+            <button
+              type="button"
+              className="shell-search"
+              onClick={() => openPanel("search")}
+              aria-label="Search or jump to"
+            >
+              <Search size={17} aria-hidden="true" />
+              <span>Search or jump to</span>
+              <kbd>{SHORTCUT}</kbd>
+            </button>
+            {phone ? (
+              <ThemeButton />
+            ) : (
+              // The bills page has its own button for this.
+              active?.path !== "/invoices" && (
+                <Link to="/invoices/new" state={FROM_HERE} className="btn btn-primary">
+                  <Plus size={16} aria-hidden="true" /> New sale
+                </Link>
+              )
+            )}
+          </header>
+        )}
+        <main id="main" className="shell-main">
+          <Outlet context={outlet} />
+        </main>
+      </div>
+
+      {phone && !billing && <PhoneTabs onMore={() => openPanel("menu")} />}
+
+      <Sheet open={phone && panel?.type === "menu"} onClose={closeTop} title="Menu" className="sheet-menu">
+        <nav aria-label="All pages">
+          <NavLinks replace />
+        </nav>
+        <Account />
+        <AppVersion />
+      </Sheet>
+      <CommandPalette open={searching} onClose={closeTop} />
+      <DetailPanel onChanged={onChanged} />
     </div>
   );
 }

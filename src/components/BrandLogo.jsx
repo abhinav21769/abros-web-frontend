@@ -1,64 +1,26 @@
-import { useState } from "react";
-
-export default function BrandLogo({ size = 40, className = "" }) {
-  const [imageError, setImageError] = useState(false);
-
+// The "shared stem" mark: an A and an H that share one upright, with a medical
+// cross where they meet. Its two colours follow the surface it sits on.
+export default function BrandLogo({ size = 28, className = "" }) {
   return (
-    <div
-      className={`brand-logo-wrap ${className}`.trim()}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: "10px",
-        overflow: "hidden",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        flexShrink: 0,
-        backgroundColor: "#ffffff",
-        border: "1px solid rgba(255, 255, 255, 0.15)",
-        boxShadow: "0 2px 6px rgba(0, 0, 0, 0.12)",
-      }}
+    <svg
+      className={`brand-logo ${className}`.trim()}
+      viewBox="17 32 221 192"
+      height={size}
+      width={Math.round((size * 221) / 192)}
+      aria-hidden="true"
     >
-      {!imageError ? (
-        <img
-          src="/logo.jpg"
-          alt="Abros Healthcare"
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "contain",
-            borderRadius: "9px",
-          }}
-          onError={() => setImageError(true)}
-        />
-      ) : (
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            background: "linear-gradient(135deg, #0f766e 0%, #0d9488 100%)",
-            color: "#ffffff",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <svg
-            width={Math.round(size * 0.55)}
-            height={Math.round(size * 0.55)}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M12 2v20M2 12h20" />
-            <circle cx="12" cy="12" r="9" strokeWidth="1.5" strokeOpacity="0.4" />
-          </svg>
-        </div>
-      )}
-    </div>
+      <path
+        fill="var(--logo-a)"
+        d="M17.34 224L128.19 32L174 32L174 83.27L173 83.27L173 86.27L140 86.27L140 83.27L139 83.27L118.95 118L121.95 118L104.05 149L101.05 149L57.75 224ZM139 183.73L140 183.73L140 180.73L173 180.73L173 183.73L174 183.73L174 224L139 224Z"
+      />
+      <path
+        fill="var(--logo-b)"
+        d="M203 32L238 32L238 224L203 224L203 149L200 149L200 118L203 118Z"
+      />
+      <path
+        fill="var(--logo-a)"
+        d="M119.53 117L139 117L139 83.27L174 83.27L174 117L203 117L203 150L174 150L174 183.73L139 183.73L139 150L100.47 150Z"
+      />
+    </svg>
   );
 }

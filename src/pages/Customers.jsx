@@ -1,337 +1,208 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Plus, Pencil, Trash2, TrendingUp } from "lucide-react";
-import PageHeader from "../components/ui/PageHeader";
-import Pagination from "../components/ui/Pagination";
-import Modal from "../components/ui/Modal";
-import FieldError from "../components/ui/FieldError";
-import LottieLoader from "../components/ui/LottieLoader";
-import { customersApi } from "../api/client";
-import useFormRoute from "../hooks/useFormRoute";
+import { useMemo, useState } from "react";
+import { useOutletContext } from "react-router-dom";
+import { customersApi, invoicesApi } from "../api/client";
+import CustomerForm from "../components/customers/CustomerForm";
+import CustomerPanel from "../components/customers/CustomerPanel";
+import { BillBars, CustomerAxis, CustomerTotal } from "../components/customers/CustomerYear";
+import PaymentDateModal from "../components/PaymentDateModal";
+import Ask from "../components/ui/Ask";
+import RecordList from "../components/ui/RecordList";
 import { useToast } from "../context/ToastContext";
+import useRecordList from "../hooks/useRecordList";
+import useRecords from "../hooks/useRecords";
+import { plural } from "../utils/billList";
 import {
-  clearFieldError,
-  fieldClass,
-  hasErrors,
-  validateCustomerForm,
-} from "../utils/formValidation";
+  CUSTOMER_SORTS,
+  daysAgo,
+  describeCustomers,
+  matchesCustomer,
+  QUIET_DAYS,
+} from "../utils/customerList";
+import { formatCurrency } from "../utils/gstReport";
 
-const emptyForm = {
-  name: "",
-  address: "",
-  contact: "",
-  gstin: "",
-  dlNo: "",
-};
+const VIEWS = [
+  { id: "", label: "All" },
+  { id: "owing", label: "Owing", byBills: true },
+  { id: "quiet", label: "Quiet", byBills: true, hint: `No bill for ${QUIET_DAYS} days` },
+  { id: "unlicensed", label: "No licence" },
+];
 
-export default function Customers() {
-  const toast = useToast();
-  const [items, setItems] = useState([]);
-  const [pagination, setPagination] = useState(null);
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
-  const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState(emptyForm);
-  const [formErrors, setFormErrors] = useState({});
-  const [saving, setSaving] = useState(false);
+const loadCustomers = () => customersApi.listAll();
+const loadSales = () => invoicesApi.listAll({ invoiceType: "sale" });
 
-  const fetchItems = useCallback(() => {
-    setLoading(true);
-    const params = { page, limit };
-    if (search) params.name = search;
+// /customers/new or /customers/:id/edit.
+function readForm([first, second]) {
+  if (first === "new") return {};
+  return second === "edit" ? { id: first } : null;
+}
 
-    customersApi
-      .list(params)
-      .then((res) => {
-        setItems(res.data.items);
-        setPagination(res.data.pagination);
-      })
-      .catch((err) => toast.error(err.message))
-      .finally(() => setLoading(false));
-  }, [page, limit, search, toast]);
+const whyGone = (form, row) => (row ? "" : "That customer no longer exists.");
 
-  useEffect(() => {
-    fetchItems();
-  }, [fetchItems]);
-
-  const prepareCreate = () => {
-    setEditing(null);
-    setForm(emptyForm);
-    setFormErrors({});
-  };
-
-  const prepareEdit = (item) => {
-    setEditing(item);
-    setForm({
-      name: item.name,
-      address: item.address,
-      contact: item.contact || "",
-      gstin: item.gstin || "",
-      dlNo: item.dlNo || "",
-    });
-    setFormErrors({});
-  };
-
-  // On mobile the form is a page at /customers/new or /customers/:id/edit; the
-  // list stays mounted behind it, so its search and paging survive the trip.
-  const nav = useFormRoute("/customers", async ([first, second], { close }) => {
-    if (first === "new") {
-      prepareCreate();
-      return;
-    }
-    if (second !== "edit") return;
-    try {
-      const res = await customersApi.get(first);
-      prepareEdit(res.data);
-    } catch (err) {
-      toast.error(err.message);
-      close();
-    }
-  });
-  const formRouteActive = nav.segments[0] === "new" || nav.segments[1] === "edit";
-  // A reloaded /customers/:id/edit has nothing to show until the customer loads.
-  const routeFormReady = nav.segments[1] !== "edit" || editing?._id === nav.segments[0];
-  const formOpen =
-    (nav.isMobile ? formRouteActive : modalOpen || formRouteActive) && routeFormReady;
-
-  const openCreate = () => {
-    prepareCreate();
-    if (nav.isMobile) nav.open("new");
-    else setModalOpen(true);
-  };
-
-  const openEdit = (item) => {
-    prepareEdit(item);
-    if (nav.isMobile) nav.open(`${item._id}/edit`);
-    else setModalOpen(true);
-  };
-
-  const closeForm = () => {
-    setModalOpen(false);
-    if (formRouteActive) nav.close();
-  };
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-    setFormErrors((prev) => clearFieldError(prev, name));
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const errors = validateCustomerForm(form);
-    setFormErrors(errors);
-    if (hasErrors(errors)) {
-      toast.error("Please fix the highlighted fields.");
-      return;
-    }
-
-    setSaving(true);
-
-    const payload = {
-      name: form.name,
-      address: form.address,
-      contact: form.contact || undefined,
-      gstin: form.gstin || undefined,
-      dlNo: form.dlNo || undefined,
-    };
-
-    try {
-      const res = editing
-        ? await customersApi.update(editing._id, payload)
-        : await customersApi.create(payload);
-      toast.success(res.message);
-      closeForm();
-      fetchItems();
-    } catch (err) {
-      toast.error(err.message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDelete = async (id) => {
-    if (!confirm("Delete this customer?")) return;
-    try {
-      const res = await customersApi.remove(id);
-      toast.success(res.message);
-      fetchItems();
-    } catch (err) {
-      toast.error(err.message);
-    }
-  };
-
+function CustomerRow({ row, line, fullBar }) {
+  const { customer, recent, known, last, billed, owed, unpaid, is } = row;
   return (
     <>
-      <PageHeader
-        title="Customers"
-        subtitle="Manage medical stores and buyer accounts"
-        action={
-          <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-            <Link to="/customer-product-sales" className="btn btn-secondary">
-              <TrendingUp size={16} /> Sales Analysis
-            </Link>
-            <button className="btn btn-primary" onClick={openCreate}>
-              <Plus size={16} /> Add Customer
-            </button>
-          </div>
-        }
-      />
-
-      <div className="card">
-        <div className="toolbar">
-          <input
-            type="text"
-            placeholder="Search by name..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-          />
-        </div>
-
-        {loading ? (
-          <div className="loading">
-            <LottieLoader message="Loading customers..." compact />
-          </div>
-        ) : items.length === 0 ? (
-          <div className="empty-state">No customers found</div>
-        ) : (
+      <span className="lines-name">
+        <b>{customer.name}</b>
+        <small>
+          {is.unlicensed && <em>No drug licence, </em>}
+          {customer.address}
+        </small>
+      </span>
+      <BillBars bills={recent} line={line} fullBar={fullBar} />
+      <span className={`lines-figure lines-roomy ${last != null && is.quiet ? "is-quiet" : "muted"}`}>
+        {known && (last == null ? "No bills" : daysAgo(last))}
+      </span>
+      <span className="lines-figure lines-wide muted">{billed > 0 && formatCurrency(billed)}</span>
+      <span className="lines-figure">
+        {unpaid.length > 0 ? (
           <>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Address</th>
-                    <th>Contact</th>
-                    <th>GSTIN</th>
-                    <th>DL No.</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((item) => (
-                    <tr key={item._id}>
-                      <td><strong>{item.name}</strong></td>
-                      <td>{item.address}</td>
-                      <td>{item.contact || "—"}</td>
-                      <td>{item.gstin || "—"}</td>
-                      <td>{item.dlNo || "—"}</td>
-                      <td>
-                        <div className="actions-cell">
-                          <button
-                            className="btn btn-ghost btn-sm"
-                            onClick={() => openEdit(item)}
-                            aria-label="Edit"
-                          >
-                            <Pencil size={15} />
-                          </button>
-                          <button
-                            className="btn btn-ghost btn-sm"
-                            onClick={() => handleDelete(item._id)}
-                            aria-label="Delete"
-                          >
-                            <Trash2 size={15} color="var(--danger)" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <Pagination
-              pagination={pagination}
-              page={page}
-              onPageChange={setPage}
-              limit={limit}
-              onLimitChange={(newLimit) => {
-                setLimit(newLimit);
-                setPage(1);
-              }}
-              itemLabel="customers"
-            />
+            <b>{formatCurrency(owed)}</b>
+            <small>{unpaid[0].age === 0 ? "from today" : `for ${plural(unpaid[0].age, "day")}`}</small>
           </>
+        ) : (
+          last != null && <small>Paid up</small>
         )}
-      </div>
-
-      {formOpen && (
-        <Modal
-          title={editing ? "Edit Customer" : "Add Customer"}
-          onClose={closeForm}
-          footer={
-            <>
-              <button className="btn btn-secondary" onClick={closeForm}>
-                Cancel
-              </button>
-              <button className="btn btn-primary" onClick={handleSubmit} disabled={saving}>
-                {saving ? "Saving..." : editing ? "Update" : "Create"}
-              </button>
-            </>
-          }
-        >
-          <form onSubmit={handleSubmit} className="form-grid">
-            <div className="input-group full-width">
-              <label>Store / Customer Name *</label>
-              <input
-                name="name"
-                value={form.name}
-                onChange={handleChange}
-                className={fieldClass(formErrors, "name")}
-              />
-              <FieldError message={formErrors.name} />
-            </div>
-            <div className="input-group full-width">
-              <label>Address *</label>
-              <textarea
-                name="address"
-                value={form.address}
-                onChange={handleChange}
-                className={fieldClass(formErrors, "address")}
-              />
-              <FieldError message={formErrors.address} />
-            </div>
-            <div className="input-group">
-              <label>Contact</label>
-              <input
-                name="contact"
-                value={form.contact}
-                onChange={handleChange}
-                placeholder="10-digit mobile"
-                className={fieldClass(formErrors, "contact")}
-              />
-              <FieldError message={formErrors.contact} />
-            </div>
-            <div className="input-group">
-              <label>GSTIN</label>
-              <input
-                name="gstin"
-                value={form.gstin}
-                onChange={handleChange}
-                placeholder="15-character GSTIN"
-                className={fieldClass(formErrors, "gstin")}
-              />
-              <FieldError message={formErrors.gstin} />
-            </div>
-            <div className="input-group full-width">
-              <label>Drug License No.</label>
-              <input
-                name="dlNo"
-                value={form.dlNo}
-                onChange={handleChange}
-                className={fieldClass(formErrors, "dlNo")}
-              />
-              <FieldError message={formErrors.dlNo} />
-            </div>
-          </form>
-        </Modal>
-      )}
+      </span>
     </>
+  );
+}
+
+/** Every customer, their bills on one line of twelve months, and the chosen one. */
+export default function Customers() {
+  const toast = useToast();
+  const dataVersion = useOutletContext()?.dataVersion ?? 0;
+  const customers = useRecords(loadCustomers, dataVersion);
+  // The list is there, and can be searched, before all the bills have arrived.
+  const sales = useRecords(loadSales, dataVersion);
+  const { rows: all, line, fullBar } = useMemo(
+    () => describeCustomers(customers.items, sales.items),
+    [customers.items, sales.items],
+  );
+  const list = useRecordList({
+    base: "/customers",
+    type: "people",
+    all,
+    ready: Boolean(customers.items),
+    sorts: CUSTOMER_SORTS,
+    matches: matchesCustomer,
+    readForm,
+    whyGone,
+  });
+  const [paying, setPaying] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+
+  const known = Boolean(sales.items);
+  const views = VIEWS.map((view) => ({ ...view, known: known || !view.byBills }));
+  const waitingForBills = !known && !sales.error;
+  const viewNeedsBills = !views.find(({ id }) => id === list.filters.view)?.known;
+
+  const markPaid = async (paidAt) => {
+    try {
+      const res = await invoicesApi.update(paying._id, { status: "paid", paidAt });
+      sales.put({ ...sales.items.find((bill) => bill._id === paying._id), status: "paid", paidAt });
+      setPaying(null);
+      toast.success(res.message);
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const remove = async () => {
+    const { customer } = deleting;
+    setDeleting(null);
+    try {
+      const res = await customersApi.remove(customer._id);
+      toast.success(res.message);
+      list.clearChoice();
+      customers.drop(customer._id);
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const billsNote = sales.error ? (
+    <div role="alert">
+      <p className="muted">The bills could not be loaded. {sales.error}</p>
+      <button type="button" className="text-btn" onClick={sales.retry}>
+        Try again
+      </button>
+    </div>
+  ) : (
+    <p className="muted" role="status">
+      Loading bills…
+    </p>
+  );
+
+  return (
+    <RecordList
+      list={list}
+      className="people"
+      title="Customers"
+      noun="customer"
+      searchLabel="Search customers"
+      searchHint="Name, phone, place or GSTIN"
+      views={views}
+      waiting={!customers.error && (!customers.items || (viewNeedsBills && waitingForBills))}
+      error={customers.error}
+      onRetry={customers.retry}
+      total={
+        known && all.length > 0 ? (
+          <CustomerTotal rows={list.found} line={line} />
+        ) : (
+          !customers.error && (all.length > 0 || !customers.items) && (
+            <div className="lines-wait">{sales.error && billsNote}</div>
+          )
+        )
+      }
+      axis={<CustomerAxis line={line} />}
+      renderRow={(row) => <CustomerRow row={row} line={line} fullBar={fullBar} />}
+      renderForm={(form, row, { key, ...shared }) => (
+        <CustomerForm
+          key={key}
+          customer={row?.customer}
+          onSaved={(customer) => {
+            customers.put(customer);
+            list.finish(customer._id);
+          }}
+          {...shared}
+        />
+      )}
+      renderPanel={(row, onBack) => (
+        <CustomerPanel
+          key={row.id}
+          row={row}
+          billsNote={billsNote}
+          onPay={setPaying}
+          onEdit={() => list.nav.open(`${row.id}/edit`)}
+          onDelete={() => setDeleting(row)}
+          onLeave={list.remember}
+          onBack={onBack}
+        />
+      )}
+      question={
+        paying && (
+          <PaymentDateModal invoice={paying} onClose={() => setPaying(null)} onConfirm={markPaid} />
+        )
+      }
+      onAnswer={() => setPaying(null)}
+    >
+      <Ask
+        open={Boolean(deleting)}
+        title={`Delete ${deleting?.customer.name}?`}
+        label="Delete this customer?"
+        yes="Delete customer"
+        danger
+        onYes={remove}
+        onNo={() => setDeleting(null)}
+      >
+        {deleting?.bills.length > 0 &&
+          (deleting.bills.length === 1
+            ? "The bill you made for them stays, with these details on it. "
+            : `The ${plural(deleting.bills.length, "bill")} you made for them stay, with these details on them. `)}
+        {deleting?.owed > 0 && `They still owe ${formatCurrency(deleting.owed)}. `}
+        This cannot be undone.
+      </Ask>
+    </RecordList>
   );
 }

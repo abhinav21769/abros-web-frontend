@@ -10,8 +10,7 @@ import {
   hasErrors,
   validateMedicineForm,
 } from "../utils/formValidation";
-
-const PTR_DISCOUNT = 0.238;
+import { ptrFromMrp } from "../utils/stockForms";
 
 const emptyForm = {
   name: "",
@@ -24,12 +23,6 @@ const emptyForm = {
   manufacturer: "",
   hsn: "",
 };
-
-function calcPtr(mrp) {
-  const value = Number(mrp);
-  if (!value || value < 0) return 0;
-  return Math.round(value * (1 - PTR_DISCOUNT) * 100) / 100;
-}
 
 function formatCurrency(value) {
   return new Intl.NumberFormat("en-IN", {
@@ -66,7 +59,7 @@ export default function AddMedicineModal({ onClose, onCreated }) {
       packagingType: form.packagingType.trim(),
       mrp: Number(form.mrp),
       rate: Number(form.rate),
-      ptr: calcPtr(form.mrp),
+      ptr: ptrFromMrp(form.mrp),
       quantity: 0,
       batchNumber: form.batchNumber.trim() || undefined,
       manufacturer: form.manufacturer.trim() || undefined,
@@ -182,7 +175,7 @@ export default function AddMedicineModal({ onClose, onCreated }) {
           <label>PTR (₹)</label>
           <input
             type="text"
-            value={form.mrp ? formatCurrency(calcPtr(form.mrp)) : "—"}
+            value={form.mrp ? formatCurrency(ptrFromMrp(form.mrp)) : "—"}
             readOnly
           />
         </div>
