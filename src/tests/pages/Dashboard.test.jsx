@@ -19,6 +19,7 @@ vi.mock("../../api/client", () => ({
 
 vi.mock("../../context/AuthContext", () => ({
   useAuth: () => ({ user: { name: "Sample User" }, logout: vi.fn() }),
+  useCanEdit: () => true,
 }));
 
 const customer = { _id: "c1", name: "City Care Medicos", contact: "9800000010" };
@@ -153,14 +154,14 @@ describe("Menu and search", () => {
     expect(await screen.findByRole("dialog", { name: "City Care Medicos" })).toBeInTheDocument();
   });
 
-  it("escapes characters the API would read as a pattern", async () => {
+  it("sends what was typed as it is: the API takes it literally", async () => {
     const user = userEvent.setup();
     show();
     await section("Owed to you");
     await user.click(screen.getByRole("button", { name: "Search or jump to" }));
     await user.type(screen.getByRole("combobox", { name: "Search or jump to" }), "d3 (60k)");
     await waitFor(() =>
-      expect(medicinesApi.list).toHaveBeenCalledWith(expect.objectContaining({ name: "d3 \\(60k\\)" })),
+      expect(medicinesApi.list).toHaveBeenCalledWith(expect.objectContaining({ name: "d3 (60k)" })),
     );
   });
 });

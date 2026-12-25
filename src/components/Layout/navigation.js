@@ -5,6 +5,7 @@ import {
   Lock,
   Package,
   ReceiptText,
+  Settings,
   TrendingUp,
   Truck,
   Users,
@@ -31,7 +32,10 @@ export const NAV_GROUPS = [
   },
   {
     title: "Private",
-    items: [{ label: "Customer services", path: "/customer-services", icon: Lock }],
+    items: [
+      { label: "Customer services", path: "/customer-services", icon: Lock },
+      { label: "Settings", path: "/settings", icon: Settings },
+    ],
   },
 ];
 
@@ -43,6 +47,9 @@ export const navTarget = (item) =>
 
 /** Whether an address is the page a bill is written on, which fills the window. */
 export const isInvoiceForm = (pathname) => /^\/invoices\/(new|[^/]+\/edit)(\/|$)/.test(pathname);
+
+/** Whether an address is a form that adds or changes a record. */
+export const isEditForm = (pathname) => /^\/[^/]+\/(.+\/)?(new|edit)(\/|$)/.test(pathname);
 
 function isActive(item, { pathname, search }) {
   if (item.path === "/") return pathname === "/";

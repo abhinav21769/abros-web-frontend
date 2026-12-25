@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import { ledgerApi } from "../../api/client";
+import { useCanEdit } from "../../context/AuthContext";
 import { expiryTone } from "../../utils/dashboardData";
 import { formatRecentDate } from "../../utils/dashboardMetrics";
 import { formatCalendarDate } from "../../utils/dateUtils";
@@ -28,14 +29,16 @@ function BatchItem({ batch, isFirst, onEdit }) {
         MRP {formatCurrencyExact(batch.mrp)}, PTR {formatCurrencyExact(batch.ptr)}, rate{" "}
         {formatCurrencyExact(batch.rate)}
       </p>
-      <button
-        type="button"
-        className="icon-btn"
-        onClick={onEdit}
-        aria-label={`Edit batch ${batch.batchNumber || ""}`.trim()}
-      >
-        <Pencil size={16} />
-      </button>
+      {onEdit && (
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={onEdit}
+          aria-label={`Edit batch ${batch.batchNumber || ""}`.trim()}
+        >
+          <Pencil size={16} />
+        </button>
+      )}
     </li>
   );
 }
@@ -92,6 +95,7 @@ function Movements({ medicine }) {
 
 /** One medicine beside the list, or over it when there is no room beside. */
 export default function StockPanel({ row, onAddBatch, onEdit, onEditBatch, onDelete, onBack }) {
+  const canEdit = useCanEdit();
   const { medicine, sellable } = row;
   const batches = batchesOf(medicine);
   const first = sellsFirst(batches);
@@ -121,14 +125,16 @@ export default function StockPanel({ row, onAddBatch, onEdit, onEditBatch, onDel
         <p className="muted">units you can sell</p>
       </div>
 
-      <div className="record-actions">
-        <button type="button" className="btn btn-primary" onClick={onAddBatch}>
-          <Plus size={16} aria-hidden="true" /> Add a batch
-        </button>
-        <button type="button" className="btn btn-secondary" onClick={onEdit}>
-          Edit medicine
-        </button>
-      </div>
+      {canEdit && (
+        <div className="record-actions">
+          <button type="button" className="btn btn-primary" onClick={onAddBatch}>
+            <Plus size={16} aria-hidden="true" /> Add a batch
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={onEdit}>
+            Edit medicine
+          </button>
+        </div>
+      )}
 
       <h3>{batches.length === 1 ? "1 batch" : `${batches.length} batches`}</h3>
       <ul className="stock-batches">
@@ -137,7 +143,7 @@ export default function StockPanel({ row, onAddBatch, onEdit, onEditBatch, onDel
             key={batch._id || index}
             batch={batch}
             isFirst={index === first && batches.length > 1}
-            onEdit={() => onEditBatch(index)}
+            onEdit={canEdit ? () => onEditBatch(index) : undefined}
           />
         ))}
       </ul>
@@ -161,9 +167,11 @@ export default function StockPanel({ row, onAddBatch, onEdit, onEditBatch, onDel
         )}
       </dl>
 
-      <button type="button" className="record-delete" onClick={onDelete}>
-        Delete this medicine
-      </button>
+      {canEdit && (
+        <button type="button" className="record-delete" onClick={onDelete}>
+          Delete this medicine
+        </button>
+      )}
     </article>
   );
 }

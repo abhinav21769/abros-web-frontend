@@ -1,4 +1,5 @@
 import { ArrowLeft, Plus } from "lucide-react";
+import { useCanEdit } from "../../context/AuthContext";
 import { formatCalendarDate } from "../../utils/dateUtils";
 import { formatGiven, givenSince, sumGiven } from "../../utils/givenList";
 import { formatCurrency } from "../../utils/gstReport";
@@ -20,6 +21,7 @@ export default function EntryPanel({
   onDelete,
   onBack,
 }) {
+  const canEdit = useCanEdit();
   const date = formatCalendarDate(row.date);
   return (
     <article className="record given-panel" aria-label={`${row.customerName}, ${date}`}>
@@ -40,14 +42,16 @@ export default function EntryPanel({
       </div>
       <p className={row.remarks ? "given-text" : "given-text muted"}>{row.remarks || "No remarks"}</p>
 
-      <div className="record-actions">
-        <button type="button" className="btn btn-secondary" onClick={onEdit}>
-          Edit entry
-        </button>
-        <button type="button" className="btn btn-secondary" onClick={onAgain}>
-          <Plus size={16} aria-hidden="true" /> Add another
-        </button>
-      </div>
+      {canEdit && (
+        <div className="record-actions">
+          <button type="button" className="btn btn-secondary" onClick={onEdit}>
+            Edit entry
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={onAgain}>
+            <Plus size={16} aria-hidden="true" /> Add another
+          </button>
+        </div>
+      )}
 
       {own.length > 1 && (
         <>
@@ -88,9 +92,11 @@ export default function EntryPanel({
         billsNote
       )}
 
-      <button type="button" className="record-delete" onClick={onDelete}>
-        Delete this entry
-      </button>
+      {canEdit && (
+        <button type="button" className="record-delete" onClick={onDelete}>
+          Delete this entry
+        </button>
+      )}
     </article>
   );
 }

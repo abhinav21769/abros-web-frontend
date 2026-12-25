@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { Plus, Search } from "lucide-react";
+import { useCanEdit } from "../../context/AuthContext";
 import useMediaQuery, { PHONE_QUERY } from "../../hooks/useMediaQuery";
 import Pagination from "./Pagination";
 import { Dialog } from "./Sheet";
@@ -46,6 +47,7 @@ export default function RecordList({
   children,
 }) {
   const phone = useMediaQuery(PHONE_QUERY);
+  const canEdit = useCanEdit();
   const { refs, nav, form, beside, all, rows, shown, openId, linked, filters } = list;
   const { topRef, rowsRef } = refs;
   const ready = !waiting && !error;
@@ -91,12 +93,13 @@ export default function RecordList({
       <div className="ledger-main">
         <div className="ledger-head">
           <h1>{title}</h1>
-          {actions || (
-            <button type="button" className="btn btn-secondary" onClick={list.openNew}>
-              <Plus size={16} aria-hidden="true" />{" "}
-              {phone ? noun[0].toUpperCase() + noun.slice(1) : `Add ${noun}`}
-            </button>
-          )}
+          {actions ||
+            (canEdit && (
+              <button type="button" className="btn btn-secondary" onClick={list.openNew}>
+                <Plus size={16} aria-hidden="true" />{" "}
+                {phone ? noun[0].toUpperCase() + noun.slice(1) : `Add ${noun}`}
+              </button>
+            ))}
         </div>
 
         {total}
