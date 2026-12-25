@@ -12,7 +12,10 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-      - run: npm install && npm run build
+      - run: npm ci
+      # A failing test stops here, before anything is published.
+      - run: npm test
+      - run: npm run build
         env:
           VITE_API_URL: https://abros-healthcare.onrender.com
           VITE_UPI_ID: ${{ secrets.VITE_UPI_ID }}
