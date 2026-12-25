@@ -1,4 +1,5 @@
 import { ArrowLeft, Download, Eye, Pencil, Printer, Share2 } from "lucide-react";
+import { useCanEdit } from "../../context/AuthContext";
 import useDetailPanel from "../../hooks/useDetailPanel";
 import { otherUnpaid, plural, sumTotals } from "../../utils/billList";
 import { billParty } from "../../utils/dashboardData";
@@ -39,6 +40,7 @@ function OtherBills({ bill, unpaid, isPurchase }) {
 
 /** One bill beside the list, or over it when there is no room beside. */
 export default function BillPanel({ bill, unpaid, busy, onAction, onBack }) {
+  const canEdit = useCanEdit();
   const isPurchase = bill.invoiceType === "purchase";
   const totals = calculateInvoiceTax(bill.items);
   const pairs = [
@@ -76,7 +78,7 @@ export default function BillPanel({ bill, unpaid, busy, onAction, onBack }) {
         <BillStatus bill={bill} />
       </div>
 
-      {bill.status === "pending" && (
+      {canEdit && bill.status === "pending" && (
         <button
           type="button"
           className="btn btn-primary bill-pay"
@@ -88,7 +90,7 @@ export default function BillPanel({ bill, unpaid, busy, onAction, onBack }) {
       )}
 
       <div className="bill-tools">
-        {TOOLS.map(({ id, label, Icon }) => (
+        {TOOLS.filter(({ id }) => canEdit || id !== "edit").map(({ id, label, Icon }) => (
           <button
             key={id}
             type="button"
@@ -134,14 +136,16 @@ export default function BillPanel({ bill, unpaid, busy, onAction, onBack }) {
 
       <OtherBills bill={bill} unpaid={unpaid} isPurchase={isPurchase} />
 
-      <button
-        type="button"
-        className="record-delete"
-        disabled={Boolean(busy)}
-        onClick={() => onAction("delete")}
-      >
-        Delete this bill
-      </button>
+      {canEdit && (
+        <button
+          type="button"
+          className="record-delete"
+          disabled={Boolean(busy)}
+          onClick={() => onAction("delete")}
+        >
+          Delete this bill
+        </button>
+      )}
     </article>
   );
 }

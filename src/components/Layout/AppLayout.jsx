@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import { Ellipsis, LayoutDashboard, Package, Plus, ReceiptText, Search } from "lucide-react";
 import Sidebar, { Account, NavLinks, ThemeButton } from "./Sidebar";
 import CommandPalette from "./CommandPalette";
-import { findActiveNav, isInvoiceForm } from "./navigation";
+import { findActiveNav, isEditForm, isInvoiceForm } from "./navigation";
 import AppVersion from "../AppVersion";
 import BrandLogo from "../BrandLogo";
 import DetailPanel from "../DetailPanel";
 import Sheet from "../ui/Sheet";
+import { useCanEdit } from "../../context/AuthContext";
 import useDetailPanel from "../../hooks/useDetailPanel";
 import useMediaQuery, { PHONE_QUERY } from "../../hooks/useMediaQuery";
 
@@ -21,7 +22,7 @@ const FROM_HERE = { fromList: true };
 const isFormOpen = () =>
   Boolean(document.querySelector(".modal-overlay, .mobile-page, .bill-page"));
 
-function PhoneTabs({ onMore }) {
+function PhoneTabs({ canEdit, onMore }) {
   const active = findActiveNav(useLocation())?.label;
   const tab = (label, to, Icon, name) => (
     <Link to={to} className={active === label ? "is-active" : ""} aria-current={active === label ? "page" : undefined}>
@@ -34,10 +35,12 @@ function PhoneTabs({ onMore }) {
     <nav className="phone-tabs" aria-label="Main">
       {tab("Dashboard", "/", LayoutDashboard, "Home")}
       {tab("Invoices", "/invoices", ReceiptText, "Bills")}
-      <Link to="/invoices/new" state={FROM_HERE} className="phone-tab-new">
-        <Plus size={22} aria-hidden="true" />
-        New sale
-      </Link>
+      {canEdit && (
+        <Link to="/invoices/new" state={FROM_HERE} className="phone-tab-new">
+          <Plus size={22} aria-hidden="true" />
+          New sale
+        </Link>
+      )}
       {tab("Inventory", "/inventory", Package, "Stock")}
       <button type="button" onClick={onMore}>
         <Ellipsis size={21} aria-hidden="true" />
@@ -49,6 +52,7 @@ function PhoneTabs({ onMore }) {
 
 export default function AppLayout() {
   const location = useLocation();
+  const canEdit = useCanEdit();
   const phone = useMediaQuery(PHONE_QUERY);
   const roomy = useMediaQuery("(min-width: 1180px)");
   const [menu, setMenu] = useState(() => localStorage.getItem(MENU_KEY));
@@ -80,6 +84,11 @@ export default function AppLayout() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [searching, openPanel, closeTop]);
+
+  if (!canEdit && isEditForm(location.pathname)) {
+    const list = `/${location.pathname.split("/")[1]}`;
+    return <Navigate to={{ pathname: list, search: location.search }} replace />;
+  }
 
   return (
     <div className={`shell${folded ? " is-folded" : ""}${billing ? " is-billing" : ""}`}>
@@ -117,6 +126,7 @@ export default function AppLayout() {
               <ThemeButton />
             ) : (
               // The bills page has its own button for this.
+              canEdit &&
               active?.path !== "/invoices" && (
                 <Link to="/invoices/new" state={FROM_HERE} className="btn btn-primary">
                   <Plus size={16} aria-hidden="true" /> New sale
@@ -130,7 +140,7 @@ export default function AppLayout() {
         </main>
       </div>
 
-      {phone && !billing && <PhoneTabs onMore={() => openPanel("menu")} />}
+      {phone && !billing && <PhoneTabs canEdit={canEdit} onMore={() => openPanel("menu")} />}
 
       <Sheet open={phone && panel?.type === "menu"} onClose={closeTop} title="Menu" className="sheet-menu">
         <nav aria-label="All pages">

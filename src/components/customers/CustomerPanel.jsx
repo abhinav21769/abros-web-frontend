@@ -1,5 +1,6 @@
 import { ArrowLeft, Phone, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useCanEdit } from "../../context/AuthContext";
 import { plural } from "../../utils/billList";
 import { buysMost } from "../../utils/customerList";
 import { formatRecentDate } from "../../utils/dashboardMetrics";
@@ -24,14 +25,16 @@ function UnpaidBills({ bills, onPay, onLeave }) {
               </span>
               <span className="code">{bill.invoiceNumber}</span>
             </BillLink>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              aria-label={`Mark ${bill.invoiceNumber} paid`}
-              onClick={() => onPay(bill)}
-            >
-              Mark paid
-            </button>
+            {onPay && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                aria-label={`Mark ${bill.invoiceNumber} paid`}
+                onClick={() => onPay(bill)}
+              >
+                Mark paid
+              </button>
+            )}
           </li>
         ))}
       </ul>
@@ -90,6 +93,7 @@ function PaidBills({ bills, onLeave }) {
  * for the bills until they are known.
  */
 export default function CustomerPanel({ row, billsNote, onPay, onEdit, onDelete, onLeave, onBack }) {
+  const canEdit = useCanEdit();
   const { customer, licences, known, bills, recent, unpaid, owed } = row;
   const paid = bills.filter((bill) => !bill.band).slice(0, PAID_SHOWN);
 
@@ -123,14 +127,16 @@ export default function CustomerPanel({ row, billsNote, onPay, onEdit, onDelete,
       )}
 
       <div className="record-actions">
-        <Link
-          className="btn btn-primary"
-          to="/invoices/new"
-          state={{ fromList: true, customer: customer._id }}
-          onClick={onLeave}
-        >
-          <Plus size={16} aria-hidden="true" /> New sale
-        </Link>
+        {canEdit && (
+          <Link
+            className="btn btn-primary"
+            to="/invoices/new"
+            state={{ fromList: true, customer: customer._id }}
+            onClick={onLeave}
+          >
+            <Plus size={16} aria-hidden="true" /> New sale
+          </Link>
+        )}
         {customer.contact && (
           <a className="btn btn-secondary" href={`tel:${customer.contact}`} aria-label={`Call ${customer.contact}`}>
             <Phone size={16} aria-hidden="true" /> {customer.contact}
@@ -138,15 +144,17 @@ export default function CustomerPanel({ row, billsNote, onPay, onEdit, onDelete,
         )}
       </div>
 
-      {unpaid.length > 0 && <UnpaidBills bills={unpaid} onPay={onPay} onLeave={onLeave} />}
+      {unpaid.length > 0 && <UnpaidBills bills={unpaid} onPay={canEdit ? onPay : undefined} onLeave={onLeave} />}
       {recent.length > 0 && <BuysMost bills={recent} />}
       {paid.length > 0 && <PaidBills bills={paid} onLeave={onLeave} />}
 
       <h3 className="people-details">
         Details
-        <button type="button" className="text-btn" onClick={onEdit} aria-label="Edit this customer">
-          Edit
-        </button>
+        {canEdit && (
+          <button type="button" className="text-btn" onClick={onEdit} aria-label="Edit this customer">
+            Edit
+          </button>
+        )}
       </h3>
       <dl className="pairs">
         {!customer.contact && (
@@ -173,9 +181,11 @@ export default function CustomerPanel({ row, billsNote, onPay, onEdit, onDelete,
         </div>
       </dl>
 
-      <button type="button" className="record-delete" onClick={onDelete}>
-        Delete this customer
-      </button>
+      {canEdit && (
+        <button type="button" className="record-delete" onClick={onDelete}>
+          Delete this customer
+        </button>
+      )}
     </article>
   );
 }

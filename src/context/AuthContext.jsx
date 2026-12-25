@@ -37,6 +37,14 @@ export function AuthProvider({ children }) {
     return res;
   };
 
+  // The server signs every other device out, and gives this one a new token.
+  const changePassword = async (passwords) => {
+    const res = await authApi.changePassword(passwords);
+    setAuthToken(res.data.token);
+    setUser(res.data.user);
+    return res;
+  };
+
   const logout = () => {
     clearAuthToken();
     setUser(null);
@@ -49,6 +57,7 @@ export function AuthProvider({ children }) {
       isAuthenticated: Boolean(user),
       login,
       logout,
+      changePassword,
     }),
     [user, loading],
   );
@@ -62,4 +71,12 @@ export function useAuth() {
     throw new Error("useAuth must be used within AuthProvider");
   }
   return context;
+}
+
+/**
+ * Whether to show the controls that change something. This only decides what is on
+ * screen: the server refuses a viewer's changes whatever the app shows.
+ */
+export function useCanEdit() {
+  return useContext(AuthContext)?.user?.role !== "viewer";
 }

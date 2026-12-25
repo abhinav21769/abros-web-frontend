@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { customersApi, invoicesApi, medicinesApi } from "../../api/client";
+import { useCanEdit } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import useDetailPanel from "../../hooks/useDetailPanel";
 import { billParty, billPath } from "../../utils/dashboardData";
@@ -39,14 +40,12 @@ function rank(name, text) {
 }
 
 async function searchRecords(text) {
-  // The API matches with a pattern, so characters like "(" need escaping.
-  const pattern = text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const limit = PER_GROUP * 4;
   const [byName, byBatch, customers, bills] = await Promise.all([
-    medicinesApi.list({ name: pattern, limit }),
-    medicinesApi.list({ batchNumber: pattern, limit: PER_GROUP }),
-    customersApi.list({ name: pattern, limit }),
-    invoicesApi.list({ search: pattern, limit: PER_GROUP }),
+    medicinesApi.list({ name: text, limit }),
+    medicinesApi.list({ batchNumber: text, limit: PER_GROUP }),
+    customersApi.list({ name: text, limit }),
+    invoicesApi.list({ search: text, limit: PER_GROUP }),
   ]);
 
   const best = (items) =>
@@ -89,6 +88,7 @@ function PaletteBody() {
   const navigate = useNavigate();
   const { openPanel, closeTop } = useDetailPanel();
   const { isDark, toggleTheme } = useTheme();
+  const canEdit = useCanEdit();
   const [query, setQuery] = useState("");
   const [found, setFound] = useState({ text: "", items: [] });
   const [active, setActive] = useState(0);
@@ -116,11 +116,11 @@ function PaletteBody() {
     const matches = (entry) => !text || `${entry.title} ${entry.words}`.toLowerCase().includes(text);
     const theme = { title: isDark ? "Use light theme" : "Use dark theme", words: "colour mode", run: toggleTheme };
     return [
-      ...[...ACTIONS, theme].filter(matches).map((e) => ({ ...e, id: e.title, group: "Actions" })),
+      ...[...(canEdit ? ACTIONS : []), theme].filter(matches).map((e) => ({ ...e, id: e.title, group: "Actions" })),
       ...PAGES.filter(matches).map((e) => ({ ...e, id: e.title, group: "Pages" })),
       ...(text ? found.items : []),
     ];
-  }, [text, found, isDark, toggleTheme]);
+  }, [text, found, isDark, toggleTheme, canEdit]);
   const selected = Math.min(active, list.length - 1);
 
   const choose = (entry) => {
