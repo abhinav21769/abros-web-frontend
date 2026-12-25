@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { customersApi, invoicesApi, medicinesApi } from "../api/client";
+import { useCanEdit } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import useDetailPanel from "../hooks/useDetailPanel";
 import { formatDlNumbers } from "../utils/dlNumbers";
@@ -110,6 +111,7 @@ function MedicineDetails({ medicine }) {
 /** One customer or one medicine, opened from the Dashboard or from search. */
 export default function DetailPanel({ onChanged }) {
   const toast = useToast();
+  const canEdit = useCanEdit();
   const { panel, closeAll } = useDetailPanel();
   const [loaded, setLoaded] = useState(null);
   const [paying, setPaying] = useState(null);
@@ -157,7 +159,7 @@ export default function DetailPanel({ onChanged }) {
     data?.medicine?.name ||
     (type === "medicine" ? "Medicine" : "Customer");
 
-  const footer = data && (
+  const footer = data && canEdit && (
     <>
       {type === "medicine" && (
         <Link className="btn btn-primary" to={`/inventory/${id}/batches/new`} state={{ fromList: true }}>
@@ -194,7 +196,7 @@ export default function DetailPanel({ onChanged }) {
           </button>
         </div>
       )}
-      {data?.customer && <CustomerDetails {...data} onPaid={setPaying} />}
+      {data?.customer && <CustomerDetails {...data} onPaid={canEdit ? setPaying : undefined} />}
       {data?.medicine && <MedicineDetails {...data} />}
       {paying && (
         <PaymentDateModal invoice={paying} onClose={() => setPaying(null)} onConfirm={markPaid} />

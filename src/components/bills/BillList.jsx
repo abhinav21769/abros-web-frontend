@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Plus, Search } from "lucide-react";
 import { invoicesApi } from "../../api/client";
+import { useCanEdit } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import useDetailPanel from "../../hooks/useDetailPanel";
 import useMediaQuery, { PHONE_QUERY } from "../../hooks/useMediaQuery";
@@ -88,6 +89,7 @@ export default function BillList({ type, hidden, covered, version, onNew, onEdit
   const toast = useToast();
   const isPurchase = type === "purchase";
   const phone = useMediaQuery(PHONE_QUERY);
+  const canEdit = useCanEdit();
   const beside = useMediaQuery("(min-width: 1240px)");
   const { panel, openPanel, closeTop } = useDetailPanel();
   const dataVersion = useOutletContext()?.dataVersion ?? 0;
@@ -338,7 +340,7 @@ export default function BillList({ type, hidden, covered, version, onNew, onEdit
         <div className="ledger-head">
           <h1>{isPurchase ? "Purchases" : "Invoices"}</h1>
           {/* A phone has New sale in its tab bar already. */}
-          {(isPurchase || !phone) && (
+          {canEdit && (isPurchase || !phone) && (
             <button type="button" className="btn btn-primary" onClick={onNew}>
               <Plus size={16} aria-hidden="true" /> {isPurchase ? "New purchase" : "New sale"}
             </button>

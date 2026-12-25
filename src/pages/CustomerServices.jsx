@@ -8,6 +8,7 @@ import GivenYears from "../components/given/GivenYears";
 import SectionLock from "../components/given/SectionLock";
 import Ask from "../components/ui/Ask";
 import RecordList from "../components/ui/RecordList";
+import { useCanEdit } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import useMediaQuery, { PHONE_QUERY } from "../hooks/useMediaQuery";
 import useRecordList from "../hooks/useRecordList";
@@ -75,6 +76,7 @@ function EntryRow({ row, underCustomer }) {
 function Given({ token, until, kept, onLock, onExpired }) {
   const toast = useToast();
   const phone = useMediaQuery(PHONE_QUERY);
+  const canEdit = useCanEdit();
   const dataVersion = useOutletContext()?.dataVersion ?? 0;
   const { key: at } = useLocation();
   const [picked, setPicked] = useState(null);
@@ -245,10 +247,12 @@ function Given({ token, until, kept, onLock, onExpired }) {
             <Lock size={16} aria-hidden="true" />
             {!phone && " Lock"}
           </button>
-          <button type="button" className="btn btn-secondary" aria-label="Add entry" onClick={() => add("")}>
-            <Plus size={16} aria-hidden="true" />
-            {!phone && " Add entry"}
-          </button>
+          {canEdit && (
+            <button type="button" className="btn btn-secondary" aria-label="Add entry" onClick={() => add("")}>
+              <Plus size={16} aria-hidden="true" />
+              {!phone && " Add entry"}
+            </button>
+          )}
         </div>
       }
       noun="entry"

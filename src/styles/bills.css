@@ -393,7 +393,8 @@
 
 .bill-tools {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   margin: 14px 0 18px;
   border-block: 1px solid var(--border);
 }

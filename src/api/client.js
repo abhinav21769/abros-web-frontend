@@ -84,6 +84,22 @@ export const authApi = {
       body: JSON.stringify(body),
     }),
   me: () => request("/api/auth/me"),
+  changePassword: (body) =>
+    request("/api/auth/password", { method: "POST", body: JSON.stringify(body) }),
+};
+
+export const usersApi = {
+  list: () => request("/api/users"),
+  create: (body) => request("/api/users", { method: "POST", body: JSON.stringify(body) }),
+  update: (id, body) =>
+    request(`/api/users/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  remove: (id) => request(`/api/users/${id}`, { method: "DELETE" }),
+};
+
+/** Who did what, and when. Nothing here changes an entry: the server has no way to. */
+export const activityApi = {
+  list: (params = {}) => request(`/api/activity?${new URLSearchParams(params)}`),
+  get: (id) => request(`/api/activity/${id}`),
 };
 
 // M-6 FIX: pickers used to load one fixed page (100 customers, 500 medicines)
